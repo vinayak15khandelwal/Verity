@@ -1,0 +1,19 @@
+Account and Security FAQ
+
+How do I reset my password?
+Select "Forgot password" on the sign-in page and enter your email address. We send a reset link that is valid for 30 minutes. If you do not see the email, check your spam folder. Reset links can only be used once.
+
+How do I turn on two-factor authentication?
+Go to Account Settings, then Security, then Two-factor authentication. You can use an authenticator app or text messages. We recommend an authenticator app. Save your 10 backup codes in a safe place; each code works once.
+
+I lost access to my authenticator app. What now?
+Use one of your backup codes to sign in, then set up two-factor authentication again. If you have no backup codes, contact support. We will verify your identity using your order history and the email on file, which can take up to 3 business days.
+
+How do I change my email address?
+Open Account Settings, then Profile, and select Change email. We send a confirmation message to both the old and the new address. The change is only applied after you confirm the new address.
+
+Can I delete my account?
+Yes. Open Account Settings, then Privacy, then Delete account. Your personal data is erased within 30 days. Order records required for tax purposes are kept for 7 years but are no longer linked to your name.
+
+Why was my account locked?
+After 5 failed sign-in attempts the account is locked for 15 minutes as a protection against guessing attacks. Using the password reset link unlocks the account immediately.

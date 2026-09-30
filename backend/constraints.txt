@@ -1,0 +1,9 @@
+# Pins for TRANSITIVE dependencies that broke a clean install.
+# opentelemetry 1.46.0 changed `_logs.get_logger(...)`, which crashes FastAPI 0.165's telemetry hook on
+# every request (TypeError). chromadb pulls opentelemetry in, so pin the family to the tested version.
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3
+opentelemetry-proto==1.45.3
+opentelemetry-exporter-otlp-proto-common==1.45.3
+opentelemetry-exporter-otlp-proto-grpc==1.45.3
+opentelemetry-semantic-conventions==0.66b3
