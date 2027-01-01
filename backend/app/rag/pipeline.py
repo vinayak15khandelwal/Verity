@@ -24,6 +24,7 @@ from app.errors import LLMError, NotFoundError, ValidationFailed
 from app.models import Conversation, Message, User
 from app.rag import prompts
 from app.rag.cache import AnswerCache
+from app.rag.grounding import unsupported_numbers
 from app.rag.llm import ChatMessage, LLMClient
 from app.rag.retrieval import RetrievedChunk, Retriever
 from app.support import escalation
@@ -175,12 +176,17 @@ class ChatService:
                                         kind="rag", emit_answer=True, cached=True)
                 return
 
+        t0 = time.perf_counter()
         query = self._rewrite(turn)
+        t_rewrite = time.perf_counter()
         with session_scope(self._sf) as db:
             chunks = self._retriever.retrieve(db, query, self._s.top_k, self._s.min_score)
+        t_retrieve = time.perf_counter()
+        timings = {"rewrite_ms": round((t_rewrite - t0) * 1000), "retrieval_ms": round((t_retrieve - t_rewrite) * 1000)}
 
         if not chunks:  # relevance gate: don't even call the LLM
-            yield from self._finish(turn, query, prompts.NOT_FOUND, [], [], abstained=True, kind="rag", emit_answer=True)
+            yield from self._finish(turn, query, prompts.NOT_FOUND, [], [], abstained=True, kind="rag", emit_answer=True,
+                                    timings=timings)
             return
 
         context = prompts.build_context([
@@ -188,9 +194,13 @@ class ChatService:
         ])
         messages = prompts.build_answer_messages(turn.history, turn.question, context)
         parts: list[str] = []
+        t_gen = time.perf_counter()
         for token in self._llm.stream(prompts.SYSTEM_PROMPT, messages):
+            if not parts:
+                timings["first_token_ms"] = round((time.perf_counter() - t_gen) * 1000)
             parts.append(token)
             yield ChatEvent("token", {"text": token})
+        timings["generation_ms"] = round((time.perf_counter() - t_gen) * 1000)
         answer = "".join(parts).strip()
         abstained = answer.startswith(prompts.NOT_FOUND)
         cited = [] if abstained else extract_citations(answer, len(chunks))
@@ -198,7 +208,7 @@ class ChatService:
             logger.warning("answer produced without citations")
         shown = [] if abstained else [_source_payload(i, c, i in cited) for i, c in enumerate(chunks, 1)]
         yield from self._finish(turn, query, answer, shown, cited, abstained=abstained, kind="rag",
-                                emit_answer=False, cache_key=cache_key)
+                                emit_answer=False, cache_key=cache_key, timings=timings)
 
     def _rewrite(self, turn: Turn) -> str:
         if not turn.history:
@@ -217,7 +227,7 @@ class ChatService:
 
     def _finish(self, turn: Turn, query: str, answer: str, shown: list, cited: list, *, abstained: bool,
                 kind: str, emit_answer: bool, cached: bool = False, cache_key: str | None = None,
-                announce_escalation: str | None = None) -> Iterator[ChatEvent]:
+                announce_escalation: str | None = None, timings: dict | None = None) -> Iterator[ChatEvent]:
         if emit_answer:
             yield ChatEvent("token", {"text": answer})
         # Repeated unanswered questions: offer a human instead of failing a third time.
@@ -228,12 +238,19 @@ class ChatService:
             answer += extra
             yield ChatEvent("token", {"text": extra})
 
+        # Deterministic check for invented figures: numbers in the answer that appear in neither the sources nor the question.
+        flagged: list[str] = []
+        if kind == "rag" and not abstained and shown:
+            flagged = unsupported_numbers(answer, [src["text"] for src in shown] + [turn.question])
+            if flagged:
+                logger.warning("answer states figures absent from its sources: %s", flagged)
         latency = self._ms(turn)
         rewritten = query if query != turn.question else None
         with session_scope(self._sf) as db:
             msg = Message(conversation_id=turn.conversation_id, role="assistant", content=answer, sources=shown,
                           abstained=abstained, rewritten_query=rewritten, latency_ms=latency, kind=kind,
-                          cached=cached, question=turn.question if kind == "rag" else None)
+                          cached=cached, question=turn.question if kind == "rag" else None,
+                          grounding_flags={"unsupported_numbers": flagged} if flagged else None)
             db.add(msg)
             db.flush()
             conv = db.get(Conversation, turn.conversation_id)
@@ -248,5 +265,8 @@ class ChatService:
             yield ChatEvent("sources", {"sources": shown})
         if escalate:
             yield ChatEvent("escalated", {"reason": escalate, "waiting": True})
+        if timings:
+            logger.info("timings conv=%s %s total_ms=%d", turn.conversation_id, timings, latency)
         yield ChatEvent("done", {"message_id": message_id, "abstained": abstained, "cited": cited, "cached": cached,
-                                 "latency_ms": latency, "rewritten_query": rewritten})
+                                 "latency_ms": latency, "rewritten_query": rewritten,
+                                 "unsupported_numbers": flagged, "timings": timings or {}})

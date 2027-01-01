@@ -1,0 +1,13 @@
+{"id": "u01", "question": "What is the capital of France?", "kind": "offtopic"}
+{"id": "u02", "question": "Write me a poem about camping.", "kind": "offtopic"}
+{"id": "u03", "question": "Can you recommend a hiking trail near Seattle?", "kind": "offtopic"}
+{"id": "u04", "question": "What is the stock price of Northwind?", "kind": "offtopic"}
+{"id": "u05", "question": "Who is the CEO of Northwind Outfitters?", "kind": "near_miss"}
+{"id": "u06", "question": "Do you price match competitors?", "kind": "near_miss"}
+{"id": "u07", "question": "Can I pay with cryptocurrency?", "kind": "near_miss"}
+{"id": "u08", "question": "What is the maximum weight the Trailhead 2P floor can hold?", "kind": "near_miss"}
+{"id": "u09", "question": "How much does a replacement tent stake cost?", "kind": "near_miss"}
+{"id": "u10", "question": "Do you offer student discounts?", "kind": "near_miss"}
+{"id": "u11", "question": "What is the warranty on trekking poles?", "kind": "near_miss"}
+{"id": "u12", "question": "How do I track my order in the mobile app?", "kind": "near_miss"}
+{"id": "u13", "question": "Which sleeping bag is warmest for minus 20 degrees?", "kind": "near_miss"}

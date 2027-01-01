@@ -52,3 +52,12 @@ class ForbiddenError(VerityError):
     """Authenticated, but the role is not allowed to do this."""
     status_code = 403
     code = "forbidden"
+
+
+class RateLimited(VerityError):
+    status_code = 429
+    code = "rate_limited"
+
+    def __init__(self, message: str, retry_after: int):
+        super().__init__(message)
+        self.retry_after = max(1, int(retry_after))

@@ -7,12 +7,13 @@ from app.deps import get_container, get_db
 from app.errors import NotFoundError, PayloadTooLarge
 from app.models import Document
 from app.schemas import DocumentOut
+from app.ratelimit import limit_upload
 from app.security import require_roles
 
 router = APIRouter(prefix="/documents", tags=["documents"], dependencies=[Depends(require_roles("admin"))])
 
 
-@router.post("", response_model=DocumentOut, status_code=202)
+@router.post("", response_model=DocumentOut, status_code=202, dependencies=[Depends(limit_upload)])
 def upload_document(background: BackgroundTasks, file: UploadFile = File(...),
                     c: Container = Depends(get_container), db: Session = Depends(get_db)) -> Document:
     # Read at most limit+1 bytes so an oversized upload can't exhaust memory.

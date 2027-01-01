@@ -109,6 +109,8 @@ class Message(Base):
     cached: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     question: Mapped[str | None] = mapped_column(Text, nullable=True)  # assistant rag answers: what was asked
     author_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)  # agent replies
+    # Part 3: {"unsupported_numbers": [...]} when an answer states figures absent from its sources (see rag/grounding.py)
+    grounding_flags: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
 

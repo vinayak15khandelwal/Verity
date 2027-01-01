@@ -39,3 +39,21 @@ See the root `README.md`.
 - **Polling:** `setInterval` inside `useEffect` with cleanup; stops when the conversation leaves the `escalated` state.
 - **Optimistic UI:** feedback buttons update instantly and roll back if the request fails.
 - **Streaming edge case:** a handoff or "agent owns this" turn finishes with `message_id: null`, and the UI removes the empty placeholder bubble.
+
+## Part 3 additions
+**Backend**
+- **Sliding-window rate limiting:** keep a deque of request timestamps per key; drop those older than the window; if the deque is full, reject with the wait time (`ceil`, which fixed an off-by-one). An injectable clock makes it unit-testable without sleeping.
+- **Lockout vs rate limit:** the rate limit caps volume per address; the lockout stops password guessing against one account from one address.
+- **Pure ASGI middleware:** wraps `send` to add headers on `http.response.start`; safe for streaming, unlike `BaseHTTPMiddleware`.
+- **CSP:** a response header telling the browser which origins may supply scripts, styles, fonts and connections; here same-origin only, no framing.
+- **Serving a SPA from the API:** a catch-all route returns `index.html` for client-side routes, but must not shadow `/api`, and must resolve file paths against the dist directory so `..` cannot escape it.
+- **In-memory BM25:** an inverted index (term to list of (chunk, term-frequency)) plus document lengths, rebuilt when the knowledge-base hash changes; guarded by a lock and swapped atomically.
+- **Determinism in ranking:** sort keys must be fully specified; sorting on random ids as the last key silently makes results non-reproducible.
+- **Mutation testing by hand:** change a line to be wrong, run the tests, confirm they fail, restore the line.
+
+**Delivery**
+- **Multi-stage Docker build:** a Node stage builds the frontend; the runtime stage is Python and only copies `dist`. CPU-only PyTorch avoids gigabytes of CUDA libraries; baking the model into the image avoids a first-request download; a non-root user and a `/data` volume; a healthcheck on `/api/health`.
+- **CI:** run the same commands a developer runs; skip heavy installs the tests do not need.
+
+**Frontend**
+- The unverified-figures caution is derived from the `done` event (live) or the stored `grounding_flags` (history), and is hidden on abstentions.

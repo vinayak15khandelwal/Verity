@@ -27,3 +27,17 @@
 **B12. A mutation check survived, and why that was fine.** Weakening the JWT algorithm list to include `"none"` did not fail any test, because PyJWT independently refuses `alg=none` when a verification key is supplied. A stronger mutant (disabling signature verification) was caught by `test_missing_garbage_expired_and_forged_tokens_are_rejected`. Lesson: a surviving mutant means either a weak test or a redundant defence; check which before concluding.
 
 **B13. Part 1 tests encoded the old authorization model (test-suite maintenance, not a product bug).** Two tests about the shared admin key were replaced by one role-based test; the rest only needed signed-in fixtures. Test settings were also made hermetic (`_env_file=None`) so a developer's real `.env` can never change test results.
+
+## Part 3
+
+**B14. Flaky test revealed a real nondeterminism (product bug, found because a new test failed about half the time on unchanged code).** *Symptom:* `test_a_chunk_found_only_by_keywords_is_surfaced_by_fusion` failed on roughly 50% of runs. *Diagnosis:* dumped both rankings across fresh runs: the rankings were identical, but two candidates (keyword rank 2 and dense rank 2) tied exactly at 1/(k+2) in the fusion and the tie was broken by chunk id, which is a random UUID. *Fix:* deterministic tie-break (dense rank, keyword rank, id); a second test pins the rule; the first test was redesigned around a strict, not tied, difference (a stopword-heavy query that dense scoring counts and BM25 ignores). *Verified:* stable over 8 consecutive runs. *Lesson:* a flaky test is a bug report; and a test sitting exactly on a tie proves little.
+
+**B15. A mutation survivor exposed a test gap.** Removing the keyword ranking from the fusion did not fail any test, meaning nothing proved that a keyword-only chunk can surface. Fixed by B14's new test; the mutant is now killed.
+
+**B16. `Retry-After` over-reported by one second.** `int(x) + 1` returned 61 for a fresh 60-second window. Replaced with a ceiling. Found by the limiter unit tests.
+
+**B17. Tests could reach a real LLM if the developer exported an API key.** `Settings(_env_file=None)` ignores `.env` but not OS environment variables. Added an autouse fixture that scrubs `GEMINI_API_KEY`, `OPENAI_API_KEY`, `LLM_PROVIDER`, `JWT_SECRET`, `RETRIEVAL_MODE` and `RERANKER`.
+
+**B18. Observation, not a bug:** with the lexical stand-in as the dense retriever, hybrid underperformed BM25-alone at hit@1 (0.63 vs 0.87). Recorded in `EVALUATION.md` and D27 rather than hidden, and it is the reason the hybrid default must be verified with the real model.
+
+**B19. Test-suite stability note:** the e2e script must raise `RATE_LIMIT_AUTH_PER_MIN` (it registers many accounts from one address). The smoke-server header documents this.

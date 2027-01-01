@@ -257,3 +257,6 @@ a { color: var(--cobalt); }
   .banner--handoff, .banner--info, .banner--warn { margin: 10px 14px 0; }
   .barlist li { grid-template-columns: 100px 1fr 24px; }
 }
+
+/* ======================= Part 3 ======================= */
+.msg__caution { margin: 10px 0 0; padding: 8px 12px; font-size: 13.5px; background: var(--amber-soft); color: #6f4207; border-radius: 6px; max-width: 66ch; }

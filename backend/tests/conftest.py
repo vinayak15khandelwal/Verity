@@ -31,6 +31,13 @@ SHIPPING_DOC = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _no_real_llm_credentials(monkeypatch):
+    """A developer's exported API keys must never reach the test suite (it would call the real API)."""
+    for var in ("GEMINI_API_KEY", "OPENAI_API_KEY", "LLM_PROVIDER", "OPENAI_BASE_URL", "JWT_SECRET", "RETRIEVAL_MODE", "RERANKER"):
+        monkeypatch.delenv(var, raising=False)
+
+
 class FakeLLM:
     """Scripted test double for the LLM. It records every call so tests can assert on exactly
     what the pipeline sent (prompt, history, rewrite). It says nothing about answer *quality*."""
@@ -72,7 +79,8 @@ def settings(tmp_path) -> Settings:
                     chroma_path=str(tmp_path / "chroma"), jwt_secret="test-secret-" + "x" * 32,
                     bootstrap_admin_email=ADMIN_EMAIL, bootstrap_admin_password=ADMIN_PASSWORD,
                     embedding_provider="hash", chunk_size=400, chunk_overlap=60, top_k=4,
-                    min_score=0.25, history_messages=6, max_upload_mb=1)
+                    min_score=0.25, history_messages=6, max_upload_mb=1,
+                    rate_limit_chat_per_min=1000, rate_limit_auth_per_min=1000, rate_limit_upload_per_min=1000)
 
 
 @pytest.fixture

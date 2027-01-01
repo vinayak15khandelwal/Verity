@@ -49,10 +49,27 @@ Attack: text in a document or user message tries to override the rules ("ignore 
 RAG has two things to measure. *Retrieval:* did the right chunk come back? (recall@k, precision@k, MRR). *Generation:* is the answer **faithful** to the retrieved context, and does it **answer the question** (answer relevancy)? Frameworks like RAGAS use an LLM as judge, which is useful but noisy and biased, so scores are comparisons, not truths. A small hand-labelled set built from `sample_docs/` will anchor this.
 
 ## 2.11 Limitations of this system today
-Dense-only retrieval (weak on exact IDs/codes); no reranking; character-based chunking; flattened PDF tables; single-language assumptions; threshold uncalibrated; answers depend on the chosen LLM; citations show *what was retrieved*, not proof that each sentence is entailed by it.
+(Part 1 list, partly superseded by sections 2.14 to 2.17.) Dense-only retrieval was weak on exact IDs/codes (now hybrid); no reranking (now optional); character-based chunking; flattened PDF tables; single-language assumptions; threshold uncalibrated; answers depend on the chosen LLM; citations show *what was retrieved*, not proof that each sentence is entailed by it.
 
 ## 2.12 Caching grounded answers (Part 2)
 An LLM call is slow and, on a free tier, scarce. Identical first questions are common in support. A cache is only safe if a hit can never be *wrong*, so the key contains every input that influences the answer: the question, the content hash of the indexed documents, the embedding/chunking/retrieval settings, the LLM model and the system prompt. Changing any of them changes the key (invalidation by construction). Deliberately excluded: follow-ups (depend on history) and abstentions. The trade-off versus a *semantic* cache (match by embedding similarity) is hit rate versus risk of serving a near-but-wrong answer.
 
 ## 2.13 Intent detection and escalation (Part 2)
 Not every message should reach retrieval. "Hi" has no answer in your documents; "I want a human" should never be answered by a model. A small router in front of the pipeline handles these with precise rules and, for paraphrases, cosine similarity to example sentences (the same math as retrieval, applied to a handful of labelled examples). Frustration is a transparent heuristic score. Both are *uncalibrated and unmeasured*: the honest way to improve them is a labelled evaluation set, which is Part 3.
+
+## 2.14 BM25 and hybrid retrieval (Part 3)
+**BM25** scores a chunk d for a query q by summing over query words t:
+`idf(t) * tf(t,d) * (k1 + 1) / (tf(t,d) + k1 * (1 - b + b * |d| / avgdl))`, with `idf(t) = ln(1 + (N - df + 0.5) / (df + 0.5))`, k1 = 1.5, b = 0.75. Rare words weigh more; repeating a word has diminishing returns (saturation); long chunks are penalised (length normalisation). Worked intuition: a code like `4412` appearing in one of 16 chunks has a high idf, so the chunk containing it wins even though it shares no *meaning* with anything.
+
+**Reciprocal Rank Fusion** combines rankings without comparing scores: `RRF(d) = sum over rankings of 1 / (k + rank_r(d))`, k = 60. A chunk ranked 1st by both gets `2/61`; ranked 1st by only one gets `1/61`. Because only ranks matter, a cosine similarity (0 to 1) and a BM25 score (unbounded) can be fused with no calibration. Weakness: it weighs both retrievers equally, so a weak retriever can degrade a strong one (observed with the stand-in embedder).
+
+**Relevance gate with keyword rescue.** The abstention decision needs a dense cosine for every candidate (keyword-only candidates get theirs from the stored vectors). A chunk passes if `cosine >= MIN_SCORE`, or if it contains at least 75% of the query's content words.
+
+## 2.15 Reranking (Part 3)
+Bi-encoder (our embedder): `embed(query)` and `embed(chunk)` independently, then compare. Cross-encoder: one model reads `[query, chunk]` together, so it can use word-level interactions, at the cost of running once per candidate. Use it as a second stage over about 10 candidates. Optional and off by default.
+
+## 2.16 Evaluating a RAG system properly (Part 3)
+Separate **retrieval** from **generation**. Retrieval: hit@k (is a correct chunk in the top k), MRR (1/rank of the first correct chunk, averaged). Generation: correctness (key facts present), citation accuracy, faithfulness (claims supported by the sources), abstention behaviour (answering unanswerable questions is the costly error). **Calibrating a threshold**: sweep it, and for each value count answerable questions still answered and unanswerable ones wrongly answered; choose by the relative cost of the two mistakes. **Small samples**: report a confidence interval (Wilson), because 33/38 could plausibly be anywhere from about 0.73 to 0.94. **LLM judges** are noisy and prefer fluent text; use them for comparisons. **Dataset hygiene**: machine-check that every gold passage exists, include distractor documents and near-miss unanswerable questions, and admit authorship bias.
+
+## 2.17 A cheap grounding check (Part 3)
+Invented figures are the most damaging hallucination in support (prices, deadlines). Collect numbers in the answer; any not present in the retrieved passages or the question is flagged. Normalise number words, thousands separators and list numbering. It is a proxy, not a faithfulness proof.

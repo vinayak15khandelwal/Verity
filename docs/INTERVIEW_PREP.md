@@ -1,4 +1,4 @@
-# Interview preparation: Verity (Parts 1 and 2)
+# Interview preparation: Verity (all three parts)
 
 **Rules for using this:** every answer below describes something that exists in the code today, unless it is explicitly marked *(not built)*. If an interviewer asks about a *(not built)* item, say it's a planned improvement and explain how you'd do it. Never claim measured results: **no evaluation scores exist yet**, and the real embedding model and LLM were not run in the build sandbox (see `PROJECT_STATE.md`).
 
@@ -48,7 +48,7 @@ Layered, not solved: (1) retrieval gate with no-LLM abstain; (2) system prompt: 
 Hierarchical Navigable Small World: a layered graph; search greedily descends from sparse upper layers to dense lower ones, giving approximate nearest neighbours in about log time. Trade-off: a bit of recall for speed and memory. At my corpus size, exact search would also be instant.
 
 **B9. Dense vs keyword vs hybrid retrieval?**
-Dense handles paraphrase ("get my money back" ↔ "refund") but can miss exact tokens (SKUs, error codes). BM25 is the reverse. Hybrid fuses both (e.g. reciprocal rank fusion). *(Not built; planned for Part 3.)*
+Dense handles paraphrase ("get my money back" ↔ "refund") but can miss exact tokens (SKUs, error codes). BM25 is the reverse. Hybrid fuses both with reciprocal rank fusion. **Built in Part 3: see section M.**
 
 ## C. Security and robustness
 
@@ -59,7 +59,7 @@ Reduce, not eliminate: user text never enters the system prompt; documents are d
 Extension allow-list, size cap read incrementally (can't exhaust memory), empty file check, duplicate detection, filename sanitised against path traversal (tested). Corrupt, encrypted or scanned PDFs mark the document `failed` with a reason and the service keeps running (tested). *(Not built: malware/content scanning, OCR.)*
 
 **★ C3. How is the API protected?** (Part 2 version; see section H for depth.)
-JWT bearer auth with three roles. Every endpoint declares its role requirement; conversations are owned by their creator and other users get a 404; documents, dashboard and user management are admin-only; the inbox is agent/admin. Gaps I'd name unprompted: no rate limiting or login lockout yet, no token revocation, token in `sessionStorage`. *(Not built: rate limiting, lockout, refresh tokens, password reset.)*
+JWT bearer auth with three roles. Every endpoint declares its role requirement; conversations are owned by their creator and other users get a 404; documents, dashboard and user management are admin-only; the inbox is agent/admin. Gaps I'd name unprompted: no token revocation, token in `sessionStorage`, rate limits are in-memory per process. Rate limiting and lockout exist since Part 3 (section O). *(Not built: refresh tokens, password reset, MFA, Redis-backed limits.)*
 
 **C4. How do LLM failures surface?**
 Provider exceptions are mapped to safe messages (rate limit, bad credentials, timeout, generic), so keys/SDK details never reach clients. Non-streaming returns 502; streaming emits an `error` event. If the rewrite fails the pipeline degrades gracefully. With no API key configured the app still starts, uploads work, `/health` says "degraded", and chat returns a clear configuration error (never a fake answer).
@@ -84,13 +84,13 @@ One persistent `ChatView` handles `/` and `/c/:id`. A ref records which conversa
 ## E. Testing and honesty about results
 
 **★ E1. How did you test an AI system?**
-Layers: unit tests (chunking, parsing, prompt building, citation extraction, vector store); API-level tests that run the real pipeline with real SQLite/Chroma/PyMuPDF and a *scripted LLM double* that records exactly what was sent, to assert on prompts, history windows, rewriting, abstention and error paths; a live end-to-end smoke run over HTTP/SSE. Current totals: 127 backend + 16 frontend tests, plus a 35-check live end-to-end script (all executed and passing in the build sandbox).
+Layers: unit tests (chunking, parsing, prompt building, citation extraction, vector store); API-level tests that run the real pipeline with real SQLite/Chroma/PyMuPDF and a *scripted LLM double* that records exactly what was sent, to assert on prompts, history windows, rewriting, abstention and error paths; a live end-to-end smoke run over HTTP/SSE. Current totals: 182 backend + 16 frontend tests, plus a 38-check live end-to-end script (all executed and passing in the build sandbox).
 
 **★ E2. What do those tests NOT tell you?**
 Answer quality. The LLM was a double and the embedder in tests was a lexical stand-in, so nothing measures real relevance, faithfulness or latency. That's what the Part 3 evaluation is for. Saying this plainly is a strength.
 
 **E3. What results can you quote?**
-Only engineering facts: 127 backend + 16 frontend passing tests, ~94% backend line coverage, 35/35 scripted E2E checks. **No accuracy, latency (<5 s) or RAGAS numbers yet. Do not quote any.**
+Only engineering facts: 182 backend + 16 frontend passing tests, ~94% backend line coverage, 38/38 scripted E2E checks (see section Q for what else was and was not measured). **No accuracy, latency (<5 s) or RAGAS numbers yet. Do not quote any.**
 
 ## F. Scenario questions
 
@@ -181,7 +181,107 @@ None on the escalated conversation (the bot is silent). New questions see the ne
 Alembic migration 0002 adds columns with server defaults, was tested on a database that already held Part 1 rows, then downgrade and re-upgrade, with a foreign-key integrity check. Pre-existing conversations have no owner and become invisible to customers. I chose not to guess owners.
 
 **K4. What can you NOT claim after Part 2?**
-No RAG quality metrics, no intent or frustration accuracy, no real-world cache hit rate or latency, no browser-tested UI, no load testing, no rate limiting. Say what exists: 127 backend tests (~94% coverage), 16 frontend tests, a 35-check live end-to-end run.
+(Part 2 view; Part 3 changes this, see section Q.) No RAG quality metrics, no real-world cache hit rate or latency, no browser-tested UI, no load testing. Say what exists: 182 backend tests (~94% coverage), 16 frontend tests, a 38-check live end-to-end run.
 
 ## L. Before the interview
 Can I draw the chat flow *and* the escalation flow from memory? Can I explain why the cache key includes the knowledge-base hash? Can I explain role re-reading vs trusting the token? Can I list what is NOT built? If yes, you're ready for Parts 1 and 2.
+
+---
+# Part 3 sections
+
+## M. Hybrid retrieval, fusion and reranking
+
+**★ M1. Why hybrid retrieval, and how did you combine the two?**
+Dense embeddings match meaning ("get my money back" to "refund") but can miss exact tokens (error codes, names). BM25 matches exact words but not paraphrases. I run both, each fetching top `k x 3`, then fuse with **Reciprocal Rank Fusion**: score = sum over rankings of `1/(60 + rank)`. RRF uses ranks, not scores, so I never have to calibrate BM25 scores against cosine similarities. Then I apply the relevance gate and take the top k.
+
+**★ M2. Explain BM25.**
+For each query word: an IDF weight (rare words count more) times a saturating term-frequency factor (the 5th occurrence adds less than the 1st), normalised for document length: `idf * tf*(k1+1) / (tf + k1*(1 - b + b*len/avglen))` with k1=1.5, b=0.75. I implemented it from scratch (about 80 lines) so I can explain it; I measured that it scales roughly linearly (about 43 ms at 30,000 chunks versus 4 ms for HNSW), so beyond about 100k chunks I'd move to SQLite FTS5 or a search engine.
+
+**★ M3. Did hybrid actually improve retrieval?** (the honest answer is valuable)
+I don't know yet for the real model. I built the harness and the default is hybrid because that's the usual recommendation, but **the only measurement I could run was with a deliberately weak stand-in dense retriever, and there hybrid scored below BM25 alone (hit@1 0.63 vs 0.87)**, because equal-weight fusion lets a weak retriever hurt a strong one. That is exactly why the default is something to verify with `evaluation.run retrieval --embedder real`, not to assume. If dense is as good or better, I set `RETRIEVAL_MODE=dense`.
+
+**M4. What is the "lexical rescue"?**
+The relevance gate normally needs a dense cosine above `MIN_SCORE`. An opaque code like "E-4412" may score low densely, so a chunk containing at least 75% of the query's content words can pass on keyword evidence. Trade-off: a short generic query could pass on coverage; 0.75 is an uncalibrated guess and can be disabled.
+
+**M5. What does a cross-encoder reranker do, and why is it off?**
+A bi-encoder embeds query and chunk separately (fast, coarse); a cross-encoder reads the pair together and scores relevance directly (slower, more accurate), so I only apply it to the ~10 fused candidates. It's off by default because I haven't shown it helps on my documents; the harness can compare `hybrid` vs `hybrid+rerank`. It was tested with a double, not the real model.
+
+**★ M6. Tell me about a bug you found in this.** (strong story)
+A new test for fusion failed about half the time on unchanged code. I dumped both rankings across fresh runs: identical. The cause was an exact tie in the fused scores (keyword rank 2 and dense rank 2 both score 1/62) broken by the chunk id, which is a random UUID, so the same question could rank differently after a restart. I made the tie-break deterministic (dense rank, keyword rank, id), added a test that pins it, and redesigned the original test around a strict difference. A flaky test is a bug report.
+
+## N. Evaluation (the section interviewers probe hardest)
+
+**★ N1. How did you evaluate the system?**
+I built a harness with labelled sets: 38 answerable questions with gold passages (machine-checked to exist in one chunk), 13 unanswerable, 33 intent messages, 30 frustration messages, 12 injection cases, over a 9-document corpus with distractors. Metrics: hit@k and MRR for retrieval, a threshold sweep for the abstention gate, accuracy/precision/recall for intents and frustration, deterministic answer checks (key-fact regexes, cited-document match, unsupported figures), an optional LLM judge for faithfulness, and an injection smoke test. Every proportion has a Wilson 95% confidence interval.
+
+**★ N2. What are the results?**
+Only what I could actually run without the real model or LLM: BM25 hit@1 0.87 (33/38, CI 0.73 to 0.94), rule-based intent accuracy 0.88 (29/33), frustration heuristic precision 0.83 and recall 0.67 at the 0.6 threshold. Dense, hybrid, reranked, generation, faithfulness and injection numbers **don't exist yet**: the commands are documented and I'd run them first thing. I'd rather say that than quote a number I made up.
+
+**★ N3. What are the weaknesses of your evaluation?**
+I wrote the system, the documents and the questions, so results are optimistic (the questions use the documents' vocabulary); the corpus is 16 chunks so hit@5 is nearly trivial and hit@1/MRR are what matter; the sets are small, hence the confidence intervals; English only; single-turn; the LLM judge is the same model judging itself and is biased toward fluent text. The fix is 100+ independently written, real questions.
+
+**N4. How do you pick the abstention threshold?**
+Sweep `min_score` and plot two things that trade off: answerable questions still answered correctly (don't refuse real questions) and unanswerable questions wrongly answered (don't invent answers). Pick by cost: for support a wrong answer is usually worse than a refusal, so I break ties toward the stricter gate. `0.30` in the code is an uncalibrated placeholder until I run it on MiniLM.
+
+**N5. You found a lower frustration threshold scored better. Did you change it?**
+No. F1 peaked at 0.35 on my 30 hand-written messages, but at 0.35 a single moderate cue ("not helpful") would escalate. That is a product decision that needs real conversations, not a self-authored set. Reporting the sweep without retuning to my own test set avoids overfitting.
+
+**N6. What does a faithfulness score tell you? What doesn't it?**
+The share of an answer's claims supported by the retrieved passages. It doesn't tell you the retrieval was right, the answer was complete, or the judge was reliable. LLM judges are noisy and prefer fluent text, so I use them to compare configurations, not as truth. My deterministic proxies (key facts, citation match, unsupported figures) are cheaper and reproducible but narrower.
+
+**N7. How would you evaluate retrieval separately from generation, and why?**
+Because the LLM can only answer from what is retrieved, hit@k is the ceiling for answer quality. If hit@3 is low, no prompt will fix it; if hit@3 is high but answers are wrong, look at the prompt or model. Separate metrics let you tell which half is broken.
+
+**★ N8. What is the unsupported-numbers check?**
+A deterministic hallucination proxy: numbers in the answer that appear in neither the retrieved passages nor the customer's question are flagged, with number words normalised ("five" = 5). It shows a caution, never blocks. It's a proxy: it misses wrong words and wrong attribution and raises false alarms when the model computes ("45 days" to "6 weeks"). I chose it over a runtime LLM judge because that would double cost and latency on a free tier.
+
+## O. Security hardening
+
+**★ O1. What did you add for abuse and brute force?**
+A sliding-window rate limiter (chat 20/min per user, login/register per IP, uploads per admin) returning 429 with `Retry-After`, and a login lockout after 5 failures per (email, IP) for 15 minutes that refuses even the correct password. Keying on both avoids the classic problem where a stranger locks the real owner out from elsewhere. `X-Forwarded-For` is trusted only when I say a proxy I control sets it, otherwise a client could spoof an address to dodge limits (tested).
+
+**O2. What's the limitation of that design?**
+Counters are in memory per process: with N workers the effective limit is N times higher, and they reset on restart. Redis is the production answer. It's fine for the single-container deployment I ship.
+
+**O3. What security headers and why?**
+CSP restricting everything to the same origin and forbidding framing, `nosniff`, `X-Frame-Options: DENY`, no-referrer, and HSTS in production. Implemented as pure ASGI middleware because Starlette's `BaseHTTPMiddleware` can interfere with streaming responses. **Caveat:** the CSP has not been exercised in a real browser.
+
+**★ O4. How did you handle the dependency audit?**
+`npm audit` was clean. `pip-audit` reported advisories in `chromadb` and `orjson` with no fixed versions. I read the advisory text instead of just counting: the four Chroma CVEs concern Chroma's HTTP server (REST endpoints, its RBAC provider, `trust_remote_code`), and I only use it embedded in-process; orjson is a transitive dependency and I only hand Chroma IDs and vectors. So I assessed them as not reachable in this configuration, documented that as an assessment from advisory text (not a guarantee), and the CI audit job re-checks periodically.
+
+**O5. How did you check your security tests were real?**
+Mutation spot-checks: break a control on purpose and confirm a test fails. I did it for cache invalidation, ownership, JWT signature verification, the rate-limit boundary, lockout reset, SPA path confinement, headers, grounding and fusion. One mutant survived (removing the keyword ranking), which showed a gap that I closed. Another "survivor" (allowing `alg=none`) was fine because PyJWT already refuses `none` when a key is given, so I used a stronger mutant (signature verification off).
+
+**O6. How do you handle prompt injection now?**
+Same structural defences as before (user text never in the system prompt, delimited documents declared as data, no tools, chunk text can't forge delimiters) plus a 12-case injection suite (direct overrides, prompt leak, role-play, three poisoned-document cases, exfiltration). The checker itself is tested by a deliberately vulnerable model double that it must fail. **Resilience against a real model is unmeasured until I run the suite.**
+
+## P. Deployment and operations
+
+**P1. How is it deployed?**
+One container: a multi-stage Dockerfile builds the frontend, installs CPU-only PyTorch and the backend, bakes the MiniLM model into the image, and FastAPI serves both the API and the built SPA from one origin. Data in a `/data` volume (SQLite + Chroma). **I couldn't build the image in my environment (no Docker daemon)**; I verified the files it copies exist and ran the app in production mode as a single process (headers, SPA fallback, traversal, seeding, refusal to start without a strong `JWT_SECRET`).
+
+**P2. Why can't it scale horizontally, and what would you change?**
+SQLite and embedded Chroma are single-process stores, and rate limits are in memory. For multiple instances: Postgres (+ pgvector or a vector service), Redis for limits and the cache, a job queue for ingestion, and a shared lexical index. That's a different architecture, not a config change.
+
+**P3. What does CI do?**
+Backend tests (skipping the heavy PyTorch install because tests use a lexical test embedder and a scripted LLM), frontend typecheck/tests/build, an informational dependency audit, and a `docker build`. I wrote it but haven't executed it.
+
+**P4. Why seed demo documents on startup?**
+Free hosting tiers often have ephemeral disks, so a demo would otherwise restart empty. Seeding is idempotent (only when the library is empty), and off by default.
+
+## Q. Final honesty checklist (what you can and cannot claim)
+**Can claim (executed here):** 182 backend + 16 frontend tests, ~94% backend coverage, a 38-check live end-to-end run, mutation spot-checks, three migrations tested on prior data, BM25 retrieval 0.87 hit@1 on my set, intent rules 0.88 accuracy, frustration precision 0.83/recall 0.67, retrieval micro-benchmark, dependency audit triage, a working evaluation harness.
+**Cannot claim:** any dense/hybrid/rerank result, answer correctness or faithfulness, latency under 5 s, prompt-injection resilience on a real model, that hybrid or reranking helps, that Docker/CI work, that the UI or CSP work in a browser, or anything about load or multi-instance behaviour.
+
+## R. Scenario questions (Part 3)
+**★ R1. Hybrid returns worse results than dense on your data. What now?**
+Check which queries regress with the report's per-kind breakdown; try weighted fusion or a smaller keyword pool; consider that the keyword index tokenisation may be wrong for the domain; if it doesn't help, `RETRIEVAL_MODE=dense`. The point of the harness is making that a data decision.
+
+**R2. A customer says the bot gave a wrong refund window.**
+Open the conversation: see the retrieved sources and scores, whether the answer was flagged for unsupported figures, whether a cached answer was served (the cache key includes the document hash, so a stale one shouldn't be), and the rewritten query. Add the case to the evaluation set. If the document itself changed, check the knowledge-base version.
+
+**R3. Traffic grows 100x.**
+Retrieval itself is cheap (HNSW is flat in my benchmark); cost and quota are the LLM calls, so the cache and rewrite-skipping matter. Then the single-instance limits above, rate limits to Redis, ingestion to a queue, keyword search off the in-process index.
+
+**R4. Someone uploads a document containing hidden instructions.**
+The delimiters and the data-not-instructions rule reduce the risk; the model has no tools, which limits the damage; the poisoned-document injection cases test this against the real model *(unmeasured until run)*. Uploads are admin-only, which shrinks the attack surface; I'd add review before indexing for a larger team.

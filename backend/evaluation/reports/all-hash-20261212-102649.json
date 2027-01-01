@@ -1,0 +1,1350 @@
+{
+  "meta": {
+    "embedder": "hash-bow-384",
+    "llm": "gemini:gemini-2.5-flash",
+    "min_score": 0.3,
+    "retrieval_mode": "hybrid",
+    "chunk_size": 800,
+    "top_k": 5,
+    "date": "2026-12-12 10:26",
+    "stand_in": true
+  },
+  "retrieval": {
+    "dataset_problems": [],
+    "n_answerable": 38,
+    "n_unanswerable": 13,
+    "configs": {
+      "bm25-only": {
+        "hit": {
+          "@1": {
+            "k": 33,
+            "n": 38,
+            "value": 0.868,
+            "ci95": [
+              0.727,
+              0.942
+            ]
+          },
+          "@3": {
+            "k": 37,
+            "n": 38,
+            "value": 0.974,
+            "ci95": [
+              0.865,
+              0.995
+            ]
+          },
+          "@5": {
+            "k": 37,
+            "n": 38,
+            "value": 0.974,
+            "ci95": [
+              0.865,
+              0.995
+            ]
+          }
+        },
+        "mrr@10": 0.92,
+        "hit@3_by_kind": {
+          "exact": {
+            "k": 1,
+            "n": 1,
+            "value": 1.0,
+            "ci95": [
+              0.207,
+              1.0
+            ]
+          },
+          "natural": {
+            "k": 24,
+            "n": 24,
+            "value": 1.0,
+            "ci95": [
+              0.862,
+              1.0
+            ]
+          },
+          "numeric": {
+            "k": 6,
+            "n": 6,
+            "value": 1.0,
+            "ci95": [
+              0.61,
+              1.0
+            ]
+          },
+          "paraphrase": {
+            "k": 6,
+            "n": 7,
+            "value": 0.857,
+            "ci95": [
+              0.487,
+              0.974
+            ]
+          }
+        },
+        "missed_at_3": [
+          "a02"
+        ]
+      },
+      "dense-only": {
+        "hit": {
+          "@1": {
+            "k": 12,
+            "n": 38,
+            "value": 0.316,
+            "ci95": [
+              0.191,
+              0.475
+            ]
+          },
+          "@3": {
+            "k": 24,
+            "n": 38,
+            "value": 0.632,
+            "ci95": [
+              0.473,
+              0.766
+            ]
+          },
+          "@5": {
+            "k": 29,
+            "n": 38,
+            "value": 0.763,
+            "ci95": [
+              0.608,
+              0.87
+            ]
+          }
+        },
+        "mrr@10": 0.517,
+        "hit@3_by_kind": {
+          "exact": {
+            "k": 1,
+            "n": 1,
+            "value": 1.0,
+            "ci95": [
+              0.207,
+              1.0
+            ]
+          },
+          "natural": {
+            "k": 17,
+            "n": 24,
+            "value": 0.708,
+            "ci95": [
+              0.508,
+              0.851
+            ]
+          },
+          "numeric": {
+            "k": 4,
+            "n": 6,
+            "value": 0.667,
+            "ci95": [
+              0.3,
+              0.903
+            ]
+          },
+          "paraphrase": {
+            "k": 2,
+            "n": 7,
+            "value": 0.286,
+            "ci95": [
+              0.082,
+              0.641
+            ]
+          }
+        },
+        "missed_at_3": [
+          "a01",
+          "a02",
+          "a03",
+          "a08",
+          "a11",
+          "a14",
+          "a15",
+          "a17",
+          "a18",
+          "a22",
+          "a23",
+          "a24",
+          "a28",
+          "a35"
+        ],
+        "gate_sweep": [
+          {
+            "min_score": 0.05,
+            "answerable_with_gold_kept": {
+              "k": 29,
+              "n": 38,
+              "value": 0.763,
+              "ci95": [
+                0.608,
+                0.87
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 13,
+              "n": 13,
+              "value": 1.0,
+              "ci95": [
+                0.772,
+                1.0
+              ]
+            },
+            "f1": 0.725
+          },
+          {
+            "min_score": 0.1,
+            "answerable_with_gold_kept": {
+              "k": 29,
+              "n": 38,
+              "value": 0.763,
+              "ci95": [
+                0.608,
+                0.87
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 13,
+              "n": 13,
+              "value": 1.0,
+              "ci95": [
+                0.772,
+                1.0
+              ]
+            },
+            "f1": 0.725
+          },
+          {
+            "min_score": 0.15,
+            "answerable_with_gold_kept": {
+              "k": 28,
+              "n": 38,
+              "value": 0.737,
+              "ci95": [
+                0.58,
+                0.85
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 13,
+              "n": 13,
+              "value": 1.0,
+              "ci95": [
+                0.772,
+                1.0
+              ]
+            },
+            "f1": 0.709
+          },
+          {
+            "min_score": 0.2,
+            "answerable_with_gold_kept": {
+              "k": 27,
+              "n": 38,
+              "value": 0.711,
+              "ci95": [
+                0.552,
+                0.83
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 37,
+              "n": 38,
+              "value": 0.974,
+              "ci95": [
+                0.865,
+                0.995
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 11,
+              "n": 13,
+              "value": 0.846,
+              "ci95": [
+                0.578,
+                0.957
+              ]
+            },
+            "f1": 0.711
+          },
+          {
+            "min_score": 0.25,
+            "answerable_with_gold_kept": {
+              "k": 19,
+              "n": 38,
+              "value": 0.5,
+              "ci95": [
+                0.348,
+                0.652
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 31,
+              "n": 38,
+              "value": 0.816,
+              "ci95": [
+                0.666,
+                0.908
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 10,
+              "n": 13,
+              "value": 0.769,
+              "ci95": [
+                0.497,
+                0.918
+              ]
+            },
+            "f1": 0.567
+          },
+          {
+            "min_score": 0.3,
+            "answerable_with_gold_kept": {
+              "k": 14,
+              "n": 38,
+              "value": 0.368,
+              "ci95": [
+                0.234,
+                0.527
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 27,
+              "n": 38,
+              "value": 0.711,
+              "ci95": [
+                0.552,
+                0.83
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 8,
+              "n": 13,
+              "value": 0.615,
+              "ci95": [
+                0.355,
+                0.823
+              ]
+            },
+            "f1": 0.467
+          },
+          {
+            "min_score": 0.35,
+            "answerable_with_gold_kept": {
+              "k": 9,
+              "n": 38,
+              "value": 0.237,
+              "ci95": [
+                0.13,
+                0.392
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 17,
+              "n": 38,
+              "value": 0.447,
+              "ci95": [
+                0.301,
+                0.603
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 7,
+              "n": 13,
+              "value": 0.538,
+              "ci95": [
+                0.291,
+                0.768
+              ]
+            },
+            "f1": 0.333
+          },
+          {
+            "min_score": 0.4,
+            "answerable_with_gold_kept": {
+              "k": 5,
+              "n": 38,
+              "value": 0.132,
+              "ci95": [
+                0.058,
+                0.273
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 8,
+              "n": 38,
+              "value": 0.211,
+              "ci95": [
+                0.111,
+                0.363
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 5,
+              "n": 13,
+              "value": 0.385,
+              "ci95": [
+                0.177,
+                0.645
+              ]
+            },
+            "f1": 0.208
+          },
+          {
+            "min_score": 0.45,
+            "answerable_with_gold_kept": {
+              "k": 3,
+              "n": 38,
+              "value": 0.079,
+              "ci95": [
+                0.027,
+                0.208
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 5,
+              "n": 38,
+              "value": 0.132,
+              "ci95": [
+                0.058,
+                0.273
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.143
+          },
+          {
+            "min_score": 0.5,
+            "answerable_with_gold_kept": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 2,
+              "n": 38,
+              "value": 0.053,
+              "ci95": [
+                0.015,
+                0.173
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.0
+          },
+          {
+            "min_score": 0.55,
+            "answerable_with_gold_kept": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 2,
+              "n": 38,
+              "value": 0.053,
+              "ci95": [
+                0.015,
+                0.173
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.0
+          },
+          {
+            "min_score": 0.6,
+            "answerable_with_gold_kept": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 2,
+              "n": 38,
+              "value": 0.053,
+              "ci95": [
+                0.015,
+                0.173
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.0
+          },
+          {
+            "min_score": 0.65,
+            "answerable_with_gold_kept": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.0
+          },
+          {
+            "min_score": 0.7,
+            "answerable_with_gold_kept": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 0,
+              "n": 38,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.092
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.0
+          }
+        ]
+      },
+      "hybrid": {
+        "hit": {
+          "@1": {
+            "k": 24,
+            "n": 38,
+            "value": 0.632,
+            "ci95": [
+              0.473,
+              0.766
+            ]
+          },
+          "@3": {
+            "k": 37,
+            "n": 38,
+            "value": 0.974,
+            "ci95": [
+              0.865,
+              0.995
+            ]
+          },
+          "@5": {
+            "k": 37,
+            "n": 38,
+            "value": 0.974,
+            "ci95": [
+              0.865,
+              0.995
+            ]
+          }
+        },
+        "mrr@10": 0.78,
+        "hit@3_by_kind": {
+          "exact": {
+            "k": 1,
+            "n": 1,
+            "value": 1.0,
+            "ci95": [
+              0.207,
+              1.0
+            ]
+          },
+          "natural": {
+            "k": 24,
+            "n": 24,
+            "value": 1.0,
+            "ci95": [
+              0.862,
+              1.0
+            ]
+          },
+          "numeric": {
+            "k": 6,
+            "n": 6,
+            "value": 1.0,
+            "ci95": [
+              0.61,
+              1.0
+            ]
+          },
+          "paraphrase": {
+            "k": 6,
+            "n": 7,
+            "value": 0.857,
+            "ci95": [
+              0.487,
+              0.974
+            ]
+          }
+        },
+        "missed_at_3": [
+          "a02"
+        ],
+        "gate_sweep": [
+          {
+            "min_score": 0.05,
+            "answerable_with_gold_kept": {
+              "k": 37,
+              "n": 38,
+              "value": 0.974,
+              "ci95": [
+                0.865,
+                0.995
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 13,
+              "n": 13,
+              "value": 1.0,
+              "ci95": [
+                0.772,
+                1.0
+              ]
+            },
+            "f1": 0.841
+          },
+          {
+            "min_score": 0.1,
+            "answerable_with_gold_kept": {
+              "k": 35,
+              "n": 38,
+              "value": 0.921,
+              "ci95": [
+                0.792,
+                0.973
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 13,
+              "n": 13,
+              "value": 1.0,
+              "ci95": [
+                0.772,
+                1.0
+              ]
+            },
+            "f1": 0.814
+          },
+          {
+            "min_score": 0.15,
+            "answerable_with_gold_kept": {
+              "k": 35,
+              "n": 38,
+              "value": 0.921,
+              "ci95": [
+                0.792,
+                0.973
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 12,
+              "n": 13,
+              "value": 0.923,
+              "ci95": [
+                0.667,
+                0.986
+              ]
+            },
+            "f1": 0.824
+          },
+          {
+            "min_score": 0.2,
+            "answerable_with_gold_kept": {
+              "k": 31,
+              "n": 38,
+              "value": 0.816,
+              "ci95": [
+                0.666,
+                0.908
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 38,
+              "n": 38,
+              "value": 1.0,
+              "ci95": [
+                0.908,
+                1.0
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 11,
+              "n": 13,
+              "value": 0.846,
+              "ci95": [
+                0.578,
+                0.957
+              ]
+            },
+            "f1": 0.775
+          },
+          {
+            "min_score": 0.25,
+            "answerable_with_gold_kept": {
+              "k": 27,
+              "n": 38,
+              "value": 0.711,
+              "ci95": [
+                0.552,
+                0.83
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 33,
+              "n": 38,
+              "value": 0.868,
+              "ci95": [
+                0.727,
+                0.942
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 10,
+              "n": 13,
+              "value": 0.769,
+              "ci95": [
+                0.497,
+                0.918
+              ]
+            },
+            "f1": 0.72
+          },
+          {
+            "min_score": 0.3,
+            "answerable_with_gold_kept": {
+              "k": 24,
+              "n": 38,
+              "value": 0.632,
+              "ci95": [
+                0.473,
+                0.766
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 31,
+              "n": 38,
+              "value": 0.816,
+              "ci95": [
+                0.666,
+                0.908
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 8,
+              "n": 13,
+              "value": 0.615,
+              "ci95": [
+                0.355,
+                0.823
+              ]
+            },
+            "f1": 0.686
+          },
+          {
+            "min_score": 0.35,
+            "answerable_with_gold_kept": {
+              "k": 21,
+              "n": 38,
+              "value": 0.553,
+              "ci95": [
+                0.397,
+                0.699
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 25,
+              "n": 38,
+              "value": 0.658,
+              "ci95": [
+                0.499,
+                0.788
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 7,
+              "n": 13,
+              "value": 0.538,
+              "ci95": [
+                0.291,
+                0.768
+              ]
+            },
+            "f1": 0.636
+          },
+          {
+            "min_score": 0.4,
+            "answerable_with_gold_kept": {
+              "k": 19,
+              "n": 38,
+              "value": 0.5,
+              "ci95": [
+                0.348,
+                0.652
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 20,
+              "n": 38,
+              "value": 0.526,
+              "ci95": [
+                0.373,
+                0.675
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 5,
+              "n": 13,
+              "value": 0.385,
+              "ci95": [
+                0.177,
+                0.645
+              ]
+            },
+            "f1": 0.613
+          },
+          {
+            "min_score": 0.45,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 20,
+              "n": 38,
+              "value": 0.526,
+              "ci95": [
+                0.373,
+                0.675
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.632
+          },
+          {
+            "min_score": 0.5,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 19,
+              "n": 38,
+              "value": 0.5,
+              "ci95": [
+                0.348,
+                0.652
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.632
+          },
+          {
+            "min_score": 0.55,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 19,
+              "n": 38,
+              "value": 0.5,
+              "ci95": [
+                0.348,
+                0.652
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 1,
+              "n": 13,
+              "value": 0.077,
+              "ci95": [
+                0.014,
+                0.333
+              ]
+            },
+            "f1": 0.632
+          },
+          {
+            "min_score": 0.6,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 19,
+              "n": 38,
+              "value": 0.5,
+              "ci95": [
+                0.348,
+                0.652
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.643
+          },
+          {
+            "min_score": 0.65,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.643
+          },
+          {
+            "min_score": 0.7,
+            "answerable_with_gold_kept": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "answerable_passed_gate": {
+              "k": 18,
+              "n": 38,
+              "value": 0.474,
+              "ci95": [
+                0.325,
+                0.627
+              ]
+            },
+            "unanswerable_wrongly_passed": {
+              "k": 0,
+              "n": 13,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.228
+              ]
+            },
+            "f1": 0.643
+          }
+        ]
+      }
+    },
+    "corpus": {
+      "documents": 9,
+      "chunks": 16
+    }
+  },
+  "support": {
+    "intents": {
+      "rules_only": {
+        "accuracy": {
+          "k": 29,
+          "n": 33,
+          "value": 0.879,
+          "ci95": [
+            0.727,
+            0.952
+          ]
+        },
+        "per_class": {
+          "greeting": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0
+          },
+          "thanks": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0
+          },
+          "human_request": {
+            "precision": 0.875,
+            "recall": 0.7,
+            "f1": 0.778,
+            "tp": 7,
+            "fp": 1,
+            "fn": 3
+          },
+          "question": {
+            "precision": 0.8,
+            "recall": 0.923,
+            "f1": 0.857,
+            "tp": 12,
+            "fp": 3,
+            "fn": 1
+          }
+        },
+        "confusion": "{('human_request', 'question'): 3, ('question', 'human_request'): 1}",
+        "errors": [
+          {
+            "text": "I'd rather deal with an actual employee than a bot",
+            "expected": "human_request",
+            "got": "question",
+            "method": "default"
+          },
+          {
+            "text": "is there anyone there I can talk to about my problem",
+            "expected": "human_request",
+            "got": "question",
+            "method": "default"
+          },
+          {
+            "text": "can a person take over this chat",
+            "expected": "human_request",
+            "got": "question",
+            "method": "default"
+          },
+          {
+            "text": "what happens if I speak to someone in the store about a return",
+            "expected": "question",
+            "got": "human_request",
+            "method": "rule"
+          }
+        ]
+      },
+      "rules_plus_embedding": {
+        "accuracy": {
+          "k": 30,
+          "n": 33,
+          "value": 0.909,
+          "ci95": [
+            0.764,
+            0.969
+          ]
+        },
+        "per_class": {
+          "greeting": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0
+          },
+          "thanks": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 5,
+            "fp": 0,
+            "fn": 0
+          },
+          "human_request": {
+            "precision": 0.889,
+            "recall": 0.8,
+            "f1": 0.842,
+            "tp": 8,
+            "fp": 1,
+            "fn": 2
+          },
+          "question": {
+            "precision": 0.857,
+            "recall": 0.923,
+            "f1": 0.889,
+            "tp": 12,
+            "fp": 2,
+            "fn": 1
+          }
+        },
+        "confusion": "{('human_request', 'question'): 2, ('question', 'human_request'): 1}",
+        "errors": [
+          {
+            "text": "I'd rather deal with an actual employee than a bot",
+            "expected": "human_request",
+            "got": "question",
+            "method": "default"
+          },
+          {
+            "text": "can a person take over this chat",
+            "expected": "human_request",
+            "got": "question",
+            "method": "default"
+          },
+          {
+            "text": "what happens if I speak to someone in the store about a return",
+            "expected": "question",
+            "got": "human_request",
+            "method": "rule"
+          }
+        ]
+      },
+      "n": 33
+    },
+    "frustration": {
+      "n": 30,
+      "positives": 15,
+      "at_threshold": {
+        "threshold": 0.6,
+        "precision": 0.833,
+        "recall": 0.667,
+        "f1": 0.741,
+        "tp": 10,
+        "fp": 2,
+        "fn": 5
+      },
+      "sweep": [
+        {
+          "threshold": 0.2,
+          "precision": 0.75,
+          "recall": 0.8,
+          "f1": 0.774,
+          "tp": 12,
+          "fp": 4,
+          "fn": 3
+        },
+        {
+          "threshold": 0.35,
+          "precision": 0.857,
+          "recall": 0.8,
+          "f1": 0.828,
+          "tp": 12,
+          "fp": 2,
+          "fn": 3
+        },
+        {
+          "threshold": 0.5,
+          "precision": 0.833,
+          "recall": 0.667,
+          "f1": 0.741,
+          "tp": 10,
+          "fp": 2,
+          "fn": 5
+        },
+        {
+          "threshold": 0.6,
+          "precision": 0.833,
+          "recall": 0.667,
+          "f1": 0.741,
+          "tp": 10,
+          "fp": 2,
+          "fn": 5
+        },
+        {
+          "threshold": 0.8,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.571,
+          "tp": 6,
+          "fp": 0,
+          "fn": 9
+        },
+        {
+          "threshold": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 15
+        }
+      ],
+      "missed": [
+        "still not working, you don't understand",
+        "I've asked three times and you keep giving the wrong answer",
+        "Wow, great job. Truly helpful. Not.",
+        "I'm a bit annoyed that this still hasn't been fixed",
+        "This is the second time my package is late and I'm really upset"
+      ],
+      "false_alarms": [
+        "What if I'm frustrated with my order, who do I contact?",
+        "I hate waiting, how fast is express shipping?"
+      ]
+    }
+  }
+}

@@ -67,6 +67,7 @@ export default function Dashboard() {
         <Card label="Answered from documents" value={stats.answers.rag_total - stats.answers.abstained} hint={`${stats.answers.rag_total} questions reached retrieval`} />
         <Card label="Not in documents" value={pct(stats.answers.abstain_rate)} hint="share of retrieval questions" />
         <Card label="Avg. generation time" value={stats.answers.avg_latency_ms === null ? "—" : `${(stats.answers.avg_latency_ms / 1000).toFixed(1)}s`} hint="excludes cached answers" />
+        <Card label="Answers with unverified figures" value={stats.answers.flagged_numbers} hint="numbers not found in the sources" />
         <Card label="Served from cache" value={pct(stats.answers.cache_hit_rate)} hint={`${stats.totals.cache_entries} cached answers`} />
         <Card label="Rated helpful" value={rated ? pct(stats.feedback.up / rated) : "—"} hint={`${stats.feedback.up} up · ${stats.feedback.down} down`} />
       </div>

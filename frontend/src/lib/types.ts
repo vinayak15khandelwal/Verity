@@ -38,6 +38,7 @@ export interface ChatMessage {
   kind?: string | null;
   cached?: boolean;
   my_feedback?: Rating | null;
+  grounding_flags?: { unsupported_numbers?: string[] } | null;
   created_at?: string;
   pending?: boolean;
   error?: string;
@@ -70,7 +71,7 @@ export interface AgentDetail extends AgentRow {
 
 export interface Stats {
   totals: { users: number; conversations: number; user_messages: number; documents_ready: number; cache_entries: number };
-  answers: { rag_total: number; abstained: number; abstain_rate: number | null; cached: number; cache_hit_rate: number | null; avg_latency_ms: number | null };
+  answers: { rag_total: number; abstained: number; abstain_rate: number | null; cached: number; cache_hit_rate: number | null; avg_latency_ms: number | null; flagged_numbers: number };
   conversations_by_status: Record<string, number>;
   escalations_by_reason: Record<string, number>;
   intents: Record<string, number>;

@@ -1,62 +1,59 @@
 # Project state (read this first when resuming)
 
 **Product:** Verity, an AI support chatbot that answers only from uploaded documents, shows its sources, says "not in your documents" instead of guessing, and hands over to a human when it should.
-**Current stage:** Parts 1 and 2 of 3 complete. **Do not start Part 3 until the owner says so.**
+**Current stage:** All three parts are built (this is the final snapshot). Further work is optional; see "If you continue".
 
 ## How to resume in a fresh conversation
-1. Read this file, then `DECISIONS.md`, then `BUILD_LOG.md`.
-2. Run "How to verify" below and confirm everything still passes before changing anything.
-3. Keep the architecture. Change it only for a genuine engineering reason, and record it in `DECISIONS.md`.
+1. Read this file, then `DECISIONS.md`, `EVALUATION.md` and `BUILD_LOG.md`.
+2. Run "How to verify" below and confirm everything passes before changing anything.
+3. Keep the architecture; record any change in `DECISIONS.md`.
 
 ## What exists
 | Area | Implemented |
 |---|---|
-| **Part 1: RAG core** | Upload PDF/TXT/MD with background indexing, own recursive chunker with page mapping, MiniLM embeddings (`HashEmbedder` for tests only), ChromaDB HNSW cosine index, SQLite as source of truth, history-aware query rewriting, relevance gate with no-LLM abstention, delimited numbered context, SSE streaming, `[n]` citation parsing, Gemini / OpenAI-compatible adapters |
-| **Authentication** | Register/login, Argon2id password hashes, short-lived JWT (HS256), role re-read from the DB on every request, `/auth/me`, bootstrap admin from env, optional registration lock |
-| **Authorization** | Roles `user` / `agent` / `admin`; admin-only documents, dashboard, user management; agent+admin inbox; conversations owned by their creator (other users get 404) |
-| **Intent detection** | Rules for greeting / thanks / "talk to a human" (verb-phrase rules, whole-message social matching) with example-sentence embedding similarity as a backup; default `question` goes to RAG |
-| **Escalation** | Triggers: user asks for a human, heuristic frustration score over threshold, 2 consecutive unanswered questions, or the "Talk to a human" button. Escalated conversations: bot goes silent, agent inbox queue, agent replies (customer sees them via polling), resolve, customer writing again returns to the bot |
-| **Feedback** | Helpful / Not helpful per answer (one rating per user per message, changeable) |
-| **Dashboard** | SQL-aggregated: totals, answered vs not-in-documents, avg generation time, cache hit rate, feedback, messages/day, escalation reasons, intents, top unanswered questions, recent negative feedback, user/role management |
-| **Answer cache** | Exact-match, first-turn grounded answers with citations only; key includes knowledge-base content hash + generation config, so uploads/deletes/config changes invalidate automatically; 24 h TTL |
-| **Persistence** | Alembic `0001` (Part 1) and `0002` (users, ownership, escalation fields, feedback, cache); tested on a database holding Part 1 data, including downgrade/re-upgrade |
-| **Frontend** | React 19 + TypeScript: sign-in/register, streaming chat with citation chips and Evidence panel, feedback buttons, "Talk to a human", escalation banner with polling, Agent inbox, Dashboard, Library, role-aware navigation, responsive layout |
-| **Tests** | 127 backend (pytest, ~94% line coverage), 16 frontend (vitest), 35-check live end-to-end script |
+| **RAG core (Part 1)** | PDF/TXT/MD upload with background indexing; own overlap-aware chunker with page mapping; MiniLM embeddings (lexical `HashEmbedder` for tests only); ChromaDB HNSW cosine index with SQLite as source of truth; history-aware query rewriting; relevance gate with no-LLM abstention; delimited numbered context; SSE streaming; `[n]` citations; Gemini / OpenAI-compatible adapters |
+| **Accounts and workflow (Part 2)** | Argon2id + JWT auth, roles user/agent/admin, owner-scoped conversations; intent detection (rules + embedding backup); heuristic frustration score; escalation (asked for a human / frustration / two unanswered / button) into an agent inbox with reply and resolve; helpful/not-helpful feedback; admin dashboard from real data; exact-match answer cache that self-invalidates |
+| **Advanced AI (Part 3)** | Hybrid retrieval: from-scratch BM25 + dense fused with Reciprocal Rank Fusion (deterministic tie-breaks), keyword-evidence rescue for the relevance gate, optional cross-encoder reranker (off by default); deterministic unsupported-numbers check shown as a caution and counted on the dashboard; per-stage timings |
+| **Security (Part 3)** | Sliding-window rate limits (chat, auth, upload) with `Retry-After`; per-(email, IP) login lockout; proxy-header trust switch; security headers incl. CSP/HSTS (pure ASGI); PDF page cap; production refuses to start without a strong `JWT_SECRET`; dependency audits triaged (`SECURITY.md`) |
+| **Evaluation (Part 3)** | `backend/evaluation/`: 5 labelled datasets (machine-validated gold passages), metrics with Wilson CIs, retrieval / abstention-sweep / intent / frustration / generation / injection suites, LLM-judge option, CLI that writes Markdown+JSON reports and flags stand-in runs |
+| **Delivery (Part 3)** | Single-container Dockerfile (serves the built SPA), docker-compose, GitHub Actions workflow, demo-document seeding, SPA serving with traversal protection, deployment guide, demo plan, resume text |
+| **Migrations** | Alembic `0001` (core), `0002` (auth, escalation, feedback, cache), `0003` (grounding flags); tested on data from earlier versions |
+| **Frontend** | React 19 + TypeScript: sign-in, streaming chat, citation chips and Evidence panel, feedback, "Talk to a human", unverified-figures caution, agent inbox, dashboard, library, role-aware navigation, responsive layout |
 
-## NOT implemented yet (do not claim in interviews)
-Evaluation harness and any quality scores (RAGAS or custom), hybrid/BM25 retrieval, reranking, rate limiting and login lockout, refresh tokens / token revocation, password reset and email verification, response/semantic cache beyond exact match, prompt-injection test corpus, Docker/CI/deployment, OCR for scanned PDFs, dark mode, multi-tenant isolation, WebSocket push (agent replies use polling), trained sentiment model (frustration is a heuristic).
+## NOT implemented (do not claim in interviews)
+OCR for scanned PDFs, refresh tokens / token revocation, password reset, email verification, MFA, Redis-backed (multi-process) rate limits, WebSocket push for agent replies, multi-tenant isolation, semantic (embedding) cache, trained sentiment model, malware scanning of uploads, audit log, SSO, horizontal scaling (SQLite + embedded Chroma are single-instance), load testing, any real-model evaluation results (see below).
 
 ## Verified vs not verified (honest account)
-**Executed and passing in the build sandbox (Python 3.12, Node 22):**
-- `pytest`: 127 passed. Real SQLite, ChromaDB, PyMuPDF, Argon2, JWT and FastAPI app (TestClient). Mutation spot-checks: deliberately breaking cache invalidation, the ownership check and JWT signature verification each made a test fail.
-- `npm test`: 16 passed. `npm run build` (tsc + vite build): passes.
-- `backend/scripts/e2e_smoke.py` against a live uvicorn: 35/35 checks, including both migrations applied at startup, cache hit, escalation, agent reply, resolve, ownership, feedback, stats. Authenticated streaming through the Vite proxy confirmed unbuffered.
+**Executed and passing in the build sandbox (Python 3.12, Node 22, 1 CPU core):**
+- `pytest`: **182 passed**, 94% line coverage over `app` and `evaluation`. Real SQLite, ChromaDB, PyMuPDF, Argon2, JWT, FastAPI (TestClient).
+- `npm test`: **16 passed**; `npm run build` (tsc + vite): passes; `npm audit`: 0 vulnerabilities.
+- Live end-to-end script against uvicorn: **38/38** checks (all three migrations at startup, ownership, escalation + agent reply, cache, feedback, stats, lockout with `Retry-After`, security headers, stage timings). Authenticated streaming through the Vite proxy is unbuffered.
+- Production-mode single process (built SPA, seeding, headers, deep links, traversal, refuse-to-start without secret) verified with curl.
+- Mutation spot-checks on 9 controls (cache key, ownership, JWT signature, rate limiter, lockout reset, SPA confinement, headers, grounding, keyword fusion); one survivor led to a new test; a flaky test exposed a real nondeterministic tie-break, now fixed.
+- Evaluation harness itself (labels validated, metrics, checkers incl. a vulnerable-model double that the injection checker correctly fails).
+- Genuine measurements: BM25 retrieval, rule-based intent detection, frustration heuristic, retrieval micro-benchmark (`EVALUATION.md` section 2).
 
 **NOT verified (could not be run in the sandbox):**
-- The **real embedding model** and the **real LLM**. Tests use a lexical `HashEmbedder` and a scripted LLM; the smoke run used an extractive stub. Real answer quality, citation behaviour, latency and rate-limit behaviour are unmeasured. The cache timing seen in smoke runs (milliseconds vs ~1 s) reflects the stub's artificial delay, not real LLM latency.
-- The **UI in a real browser**: only typecheck, build, unit tests and API/SSE/proxy-level checks. No visual or interaction test was executed, so layout and flows (especially the new inbox, dashboard and polling) may have defects only a browser reveals.
-- **Intent and frustration accuracy**: both are rule/threshold based and have no labelled evaluation yet. `INTENT_MIN_SCORE=0.72`, `FRUSTRATION_THRESHOLD=0.6` and `MIN_SCORE=0.30` are uncalibrated.
-- Windows-specific behaviour and Python versions other than 3.12.
+- The **real embedding model** (MiniLM), the **real LLM** (Gemini/OpenAI), the **cross-encoder**. Dense, hybrid, rerank, generation, faithfulness and injection results do not exist yet: run `python -m evaluation.run all --embedder real`.
+- The **Docker image build** (no Docker daemon) and the **CI workflow** (YAML parses; never executed).
+- The **UI and the Content-Security-Policy in a real browser**: no visual or interaction test was run.
+- Windows and Python versions other than 3.12.
+- Behaviour under load, with multiple workers, or on a real hosting platform.
+- All defaults that depend on those models (`RETRIEVAL_MODE=hybrid`, `MIN_SCORE`, `LEXICAL_RESCUE_COVERAGE`, `INTENT_MIN_SCORE`, `FRUSTRATION_THRESHOLD`) are **unmeasured, uncalibrated defaults**.
 
-## How to verify (about 2 minutes)
+## How to verify (about 2 minutes, no keys needed)
 ```
-cd backend && python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+cd backend && python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt && pytest -q
 cd ../frontend && npm install && npm test && npm run build
 ```
-Offline end-to-end smoke (no keys or model downloads needed): see the header of `backend/scripts/smoke_server.py`, then run `backend/scripts/e2e_smoke.py`.
+Offline end-to-end: header of `backend/scripts/smoke_server.py`, then `python scripts/e2e_smoke.py`. Evaluation: `EVALUATION.md` section 3.
 
 ## Known limitations
-- No rate limiting or lockout: login and chat can be hammered. JWTs cannot be revoked before expiry (deactivating a user does take effect immediately because the user row is checked on every request).
-- Access token is in `sessionStorage` (readable by JavaScript if an XSS bug existed).
-- Stopping a stream mid-answer does not save the partial assistant message.
-- Polling (5 s) means agent replies are not instant; the agent inbox polls every 8 s.
-- Frustration detection is a keyword/punctuation heuristic: it misses polite anger and sarcasm and can misfire on quoted text.
-- The cache is exact-match on normalized text and only covers first-turn questions.
-- Escalated conversations have no SLA, assignment rules or notifications; there is no email.
-- Chunking is character-based; PDF tables and columns are flattened; dense-only retrieval can miss exact codes.
-- Free-tier Gemini limits are small (a follow-up costs two LLM calls). Check current limits in Google AI Studio.
-- Part 1 conversations created before the upgrade have no owner and are not visible to any user (they remain in the database).
+See `SECURITY.md` (security gaps), `EVALUATION.md` section 5 (measurement gaps) and `DEPLOYMENT.md` (single instance, ephemeral free tiers). Also: stopping a stream mid-answer does not save the partial answer; the BM25 index rebuilds after any document change (a short delay for the next query, linear in corpus size); character-based chunking and flattened PDF tables; English-only rules; Part 1 conversations created before Part 2 have no owner; agent replies are polled every 5 s.
 
-## Next (Part 3 direction, NOT started, needs owner approval)
-Evaluation harness with real scores and threshold calibration (retrieval, faithfulness, intent and escalation accuracy), hybrid retrieval and/or reranking, security hardening (rate limiting, lockout, prompt-injection corpus), Docker/CI/deployment, final README, architecture diagrams, demo plan and resume text.
+## If you continue (suggestions, not started)
+1. Run the real evaluation and set the defaults from your own results; add 100+ real, independently written questions.
+2. Build and run the Docker image; deploy a demo; verify the UI and CSP in a browser, including keyboard and mobile.
+3. Move rate limits to Redis and the keyword index to SQLite FTS5 if you need more than one instance or more than ~100k chunks.
+4. Add refresh tokens, password reset and an audit log before any real users.

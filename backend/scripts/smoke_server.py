@@ -7,7 +7,7 @@ components that need network/model downloads:
 It exists to verify wiring (frontend <-> API <-> pipeline <-> storage). Never use it to judge answer quality.
 
     EMBEDDING_PROVIDER=hash MIN_SCORE=0.2 JWT_SECRET=dev-secret-dev-secret-dev-secret-0123 \
-        BOOTSTRAP_ADMIN_EMAIL=admin@example.com BOOTSTRAP_ADMIN_PASSWORD=dev-admin-pass-1 \
+        BOOTSTRAP_ADMIN_EMAIL=admin@example.com BOOTSTRAP_ADMIN_PASSWORD=dev-admin-pass-1 RATE_LIMIT_AUTH_PER_MIN=50 \
         python -m uvicorn --app-dir . scripts.smoke_server:app --port 8000
 """
 import re

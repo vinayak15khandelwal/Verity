@@ -37,6 +37,7 @@ export interface DoneInfo {
   cited: number[];
   latency_ms: number;
   cached?: boolean;
+  unsupported_numbers?: string[];
 }
 
 export interface ChatHandlers {

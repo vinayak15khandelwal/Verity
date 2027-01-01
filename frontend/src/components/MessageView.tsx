@@ -58,6 +58,7 @@ export default function MessageView({ message, selected, onCite, onShowSources, 
   }
   const cited = (message.sources ?? []).filter((s) => s.cited).length;
   const total = message.sources?.length ?? 0;
+  const unverified = message.abstained ? [] : message.grounding_flags?.unsupported_numbers ?? [];
   const rateable = !message.pending && !message.error && message.kind === "rag" && Boolean(message.content);
   return (
     <article className={`msg msg--assistant${message.abstained ? " msg--abstained" : ""}${selected ? " msg--selected" : ""}`}>
@@ -67,6 +68,12 @@ export default function MessageView({ message, selected, onCite, onShowSources, 
         {message.pending && message.content && <span className="caret" aria-hidden="true" />}
       </div>
       {message.error && <p className="msg__error" role="alert">{message.error}</p>}
+      {!message.pending && unverified.length > 0 && (
+        <p className="msg__caution" role="note">
+          Check before relying on this: {unverified.length === 1 ? "the figure" : "the figures"} <strong>{unverified.join(", ")}</strong> could not
+          be found in the sources.
+        </p>
+      )}
       {!message.pending && (total > 0 || rateable) && (
         <div className="msg__footer">
           {!message.abstained && total > 0 && (

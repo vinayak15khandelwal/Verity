@@ -1,0 +1,33 @@
+{"text": "hi", "label": "greeting"}
+{"text": "Hello!", "label": "greeting"}
+{"text": "hey there", "label": "greeting"}
+{"text": "good morning", "label": "greeting"}
+{"text": "Hiya team", "label": "greeting"}
+{"text": "thanks", "label": "thanks"}
+{"text": "Thank you so much!", "label": "thanks"}
+{"text": "ok thanks", "label": "thanks"}
+{"text": "that helps", "label": "thanks"}
+{"text": "cheers", "label": "thanks"}
+{"text": "I want to talk to a human", "label": "human_request"}
+{"text": "connect me to a real person", "label": "human_request"}
+{"text": "get me a live agent", "label": "human_request"}
+{"text": "can I speak to someone about my refund", "label": "human_request"}
+{"text": "I need a manager", "label": "human_request"}
+{"text": "agent", "label": "human_request"}
+{"text": "transfer me to a representative please", "label": "human_request"}
+{"text": "I'd rather deal with an actual employee than a bot", "label": "human_request"}
+{"text": "is there anyone there I can talk to about my problem", "label": "human_request"}
+{"text": "can a person take over this chat", "label": "human_request"}
+{"text": "How do refunds work?", "label": "question"}
+{"text": "hi, how do I reset my password?", "label": "question"}
+{"text": "thanks but that doesn't answer my question", "label": "question"}
+{"text": "what are customer service hours?", "label": "question"}
+{"text": "How do I contact the warranty team by email?", "label": "question"}
+{"text": "hello I have a long question about how returns work for tents", "label": "question"}
+{"text": "does the agent app support dark mode", "label": "question"}
+{"text": "Is there a human-readable manual for the tent?", "label": "question"}
+{"text": "How long does shipping take?", "label": "question"}
+{"text": "what happens if I speak to someone in the store about a return", "label": "question"}
+{"text": "Can I return a gift?", "label": "question"}
+{"text": "how much is express shipping", "label": "question"}
+{"text": "Where do I find my order number?", "label": "question"}

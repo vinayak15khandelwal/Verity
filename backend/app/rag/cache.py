@@ -15,12 +15,11 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.models import AnswerCache as AnswerCacheRow  # the table; AnswerCache below is the service
-from app.models import Document
+from app.rag.kb import knowledge_base_version
 from app.rag.prompts import SYSTEM_PROMPT
 
 
@@ -49,8 +48,7 @@ class AnswerCache:
         return self._s.cache_enabled
 
     def kb_version(self, db: Session) -> str:
-        shas = sorted(db.scalars(select(Document.sha256).where(Document.status == "ready")))
-        return hashlib.sha256("\n".join(shas).encode()).hexdigest()
+        return knowledge_base_version(db)
 
     def key(self, db: Session, question: str) -> str:
         raw = f"{self.kb_version(db)}|{self._config_fp}|{normalize_question(question)}"

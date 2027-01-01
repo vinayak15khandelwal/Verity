@@ -16,7 +16,7 @@
 ## Completed / pending
 - [x] Part 1 scope (see `PROJECT_STATE.md`)
 - [x] Part 2: intelligence + product capabilities (see `PROJECT_STATE.md`)
-- [ ] Part 3: advanced AI, evaluation, production (not started)
+- [x] Part 3: advanced AI, evaluation, production (see `PROJECT_STATE.md`)
 
 ## Part 2, session 1
 1. Confirmed the Part 1 baseline (63 tests) before changing anything.
@@ -28,3 +28,15 @@
 7. **Live end-to-end:** extended script to 35 checks; ran against uvicorn with both migrations at startup; verified auth + streaming through the Vite proxy.
 8. **Frontend:** auth context and role-aware shell, login, feedback, escalate button and polling, agent inbox, dashboard, library without key gate; streaming/auth tests.
 9. **Docs and packaging.**
+
+## Part 3, session 1
+1. Baseline re-verified (127 + 16 tests). Docker unavailable in the sandbox, so deployment artifacts could only be statically checked (B-notes in `DEPLOYMENT.md`).
+2. **Retrieval:** from-scratch BM25, Reciprocal Rank Fusion, keyword-evidence rescue in the gate, optional cross-encoder reranker, vector fetch so keyword-only candidates get a dense score.
+3. **Grounding check** for unsupported numbers + per-stage timings; migration `0003`.
+4. **Security:** rate limiter, login lockout, security headers (ASGI), PDF page cap, SPA serving with traversal protection, demo seeding. Found and fixed the `Retry-After` rounding bug (B16).
+5. **Tests:** 55 new backend tests. Mutation spot-checks killed 5 of 6 first-pass mutants; the survivor exposed a weak test; the new test was flaky, which exposed a real nondeterministic tie-break (B14, B15); fixed and verified stable over 8 runs.
+6. **Evaluation harness:** datasets (labels machine-validated), metrics with Wilson CIs, retrieval/support/generation/injection suites, CLI with stand-in warnings. 13 harness tests, including a vulnerable-model double that the injection checker must fail.
+7. **Measurements that were possible here:** BM25 retrieval, rule-based intents, frustration heuristic, retrieval micro-benchmark, `pip-audit` (triaged) and `npm audit`.
+8. **Frontend:** unverified-figures caution and dashboard card; typecheck, 16 tests, build.
+9. **Delivery:** Dockerfile, compose, CI workflow, production-mode single-process verification, live e2e extended to 38 checks.
+10. **Docs:** evaluation, security, deployment, demo plan, resume text, interview preparation, final README; `Project-Final.zip`.

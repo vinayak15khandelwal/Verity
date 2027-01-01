@@ -16,6 +16,7 @@ def compute_stats(db: Session, days: int = 14) -> dict:
     rag_total = _count(db, select(func.count()).select_from(Message).where(rag))
     abstained = _count(db, select(func.count()).select_from(Message).where(rag, Message.abstained.is_(True)))
     cached = _count(db, select(func.count()).select_from(Message).where(rag, Message.cached.is_(True)))
+    flagged = _count(db, select(func.count()).select_from(Message).where(rag, Message.grounding_flags.is_not(None)))
     avg_latency = db.scalar(select(func.avg(Message.latency_ms)).where(rag, Message.cached.is_(False),
                                                                         Message.latency_ms.is_not(None)))
     feedback = dict(db.execute(select(Feedback.rating, func.count()).group_by(Feedback.rating)).all())
@@ -50,6 +51,7 @@ def compute_stats(db: Session, days: int = 14) -> dict:
             "abstain_rate": round(abstained / rag_total, 3) if rag_total else None,
             "cached": cached,
             "cache_hit_rate": round(cached / rag_total, 3) if rag_total else None,
+            "flagged_numbers": flagged,
             "avg_latency_ms": round(avg_latency) if avg_latency is not None else None,
         },
         "conversations_by_status": dict(db.execute(select(Conversation.status, func.count()).group_by(Conversation.status)).all()),

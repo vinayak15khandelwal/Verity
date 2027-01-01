@@ -54,7 +54,7 @@ class IngestionService:
             if doc is None:  # deleted while queued
                 return
             try:
-                parsed = parse_document(doc.filename, data)
+                parsed = parse_document(doc.filename, data, self._s.max_pdf_pages)
                 pieces = chunk_pages(parsed.pages, self._s.chunk_size, self._s.chunk_overlap, parsed.is_paged)
                 if not pieces:
                     raise ParsingError("No usable text after processing.")

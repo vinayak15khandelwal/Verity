@@ -121,6 +121,18 @@ check("dashboard stats reflect the activity", stats["feedback"]["down"] >= 1 and
       f"(abstain_rate={stats['answers']['abstain_rate']}, avg_latency_ms={stats['answers']['avg_latency_ms']})")
 check("stats are admin-only", c.get(f"{B}/admin/stats", headers=U).status_code == 403)
 
+
+# ---------------- Part 3 ----------------
+hdrs = c.get(f"{B}/health").headers
+check("security headers are set", hdrs.get("x-content-type-options") == "nosniff" and hdrs.get("x-frame-options") == "DENY"
+      and "default-src 'self'" in hdrs.get("content-security-policy", ""))
+check("done event carries stage timings", {"retrieval_ms", "generation_ms"} <= set(ev[-1][1]["timings"]), str(ev[-1][1]["timings"]))
+victim = f"lockout{nonce}@example.com"
+codes = [c.post(f"{B}/auth/login", json={"email": victim, "password": "wrong-password-1"}).status_code for _ in range(6)]
+locked = c.post(f"{B}/auth/login", json={"email": victim, "password": "wrong-password-1"})
+check("repeated failed logins are locked out with Retry-After", codes[:5] == [401] * 5 and locked.status_code == 429
+      and int(locked.headers.get("Retry-After", 0)) > 0, f"(statuses {codes}, then {locked.status_code})")
+
 check("delete document removes its vectors",
       c.delete(f"{B}/documents/{pdf['id']}", headers=H).status_code == 204
       and c.get(f"{B}/health").json()["vector_count"] == sum(d["chunk_count"] for d in docs) - pdf["chunk_count"])

@@ -33,6 +33,21 @@ class Settings(BaseSettings):
     bootstrap_admin_password: str = ""
     min_password_length: int = Field(8, ge=6)
 
+    # --- abuse protection (Part 3). In-memory and per process: fine for one instance, see DECISIONS D31. ---
+    rate_limit_enabled: bool = True
+    rate_limit_chat_per_min: int = Field(20, ge=1)    # per signed-in user
+    rate_limit_auth_per_min: int = Field(10, ge=1)    # per client IP, for login/register
+    rate_limit_upload_per_min: int = Field(10, ge=1)  # per signed-in admin
+    login_max_failures: int = Field(5, ge=1)          # failures per (email, IP) before a lockout
+    login_lockout_minutes: int = Field(15, ge=1)
+    trust_proxy_headers: bool = False                 # read the client IP from X-Forwarded-For (only behind a trusted proxy)
+    max_pdf_pages: int = Field(500, ge=1)
+
+    # --- deployment (Part 3) ---
+    frontend_dist: str = ""        # path to the built SPA; when set, the API also serves it (single-container deploy)
+    seed_sample_docs: bool = False  # index the demo documents on startup if the library is empty
+    sample_docs_dir: str = ""
+
     # --- intent / escalation ---
     # Cosine similarity needed for an example-based intent match. UNCALIBRATED; Part 3 tunes it.
     intent_min_score: float = Field(0.72, ge=0.0, le=1.0)
@@ -64,6 +79,20 @@ class Settings(BaseSettings):
     # Minimum cosine similarity for a chunk to count as relevant. This default is an
     # UNCALIBRATED starting point for MiniLM; Part 3 tunes it against an eval set.
     min_score: float = Field(0.30, ge=0.0, le=1.0)
+
+    # --- hybrid retrieval and reranking (Part 3) ---
+    # "hybrid" = dense vectors + BM25 keywords fused with Reciprocal Rank Fusion. It is the standard
+    # recommendation but UNMEASURED on the real embedding model here; run `python -m evaluation.run retrieval`
+    # and switch to "dense" if it does not help your documents.
+    retrieval_mode: Literal["dense", "hybrid"] = "hybrid"
+    candidate_multiplier: int = Field(3, ge=1, le=10)  # each retriever fetches top_k * this many candidates
+    rrf_k: int = Field(60, ge=1)
+    # A chunk can pass the relevance gate on keyword evidence alone if it contains at least this fraction of the
+    # query's content words (rescues exact-term queries such as error codes). 1.01 disables. UNCALIBRATED.
+    lexical_rescue_coverage: float = Field(0.75, ge=0.0, le=1.01)
+    reranker: Literal["none", "cross-encoder"] = "none"  # off until the evaluation shows it helps
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    rerank_candidates: int = Field(10, ge=1, le=50)
 
     # --- conversation ---
     history_messages: int = Field(6, ge=0)  # sliding window (user+assistant messages)

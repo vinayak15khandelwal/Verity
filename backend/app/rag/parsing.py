@@ -26,7 +26,7 @@ def normalize_text(text: str) -> str:
     return text.strip()
 
 
-def _parse_pdf(data: bytes) -> ParsedDocument:
+def _parse_pdf(data: bytes, max_pages: int | None = None) -> ParsedDocument:
     import pymupdf  # PyMuPDF; imported lazily so non-PDF paths don't need it
 
     try:
@@ -36,6 +36,8 @@ def _parse_pdf(data: bytes) -> ParsedDocument:
     try:
         if doc.needs_pass:
             raise ParsingError("PDF is password-protected.")
+        if max_pages is not None and doc.page_count > max_pages:
+            raise ParsingError(f"PDF has {doc.page_count} pages; the limit is {max_pages}.")
         pages = [normalize_text(page.get_text("text")) for page in doc]
     except ParsingError:
         raise
@@ -65,10 +67,10 @@ def _parse_text(data: bytes) -> ParsedDocument:
     return ParsedDocument(pages=[text], is_paged=False)
 
 
-def parse_document(filename: str, data: bytes) -> ParsedDocument:
+def parse_document(filename: str, data: bytes, max_pages: int | None = None) -> ParsedDocument:
     name = filename.lower()
     if name.endswith(".pdf"):
-        return _parse_pdf(data)
+        return _parse_pdf(data, max_pages)
     if name.endswith((".txt", ".md")):
         return _parse_text(data)
     raise ParsingError(f"Unsupported file type: {filename}")

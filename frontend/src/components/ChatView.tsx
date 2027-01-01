@@ -101,7 +101,8 @@ export default function ChatView({ onChanged }: { onChanged: () => void }) {
           }
           currentId = d.message_id;
           setMessages((ms) => ms.map((m) => m.id === old
-            ? { ...m, id: d.message_id as string, pending: false, abstained: d.abstained, latency_ms: d.latency_ms, cached: d.cached } : m));
+            ? { ...m, id: d.message_id as string, pending: false, abstained: d.abstained, latency_ms: d.latency_ms, cached: d.cached,
+              grounding_flags: d.unsupported_numbers?.length ? { unsupported_numbers: d.unsupported_numbers } : null } : m));
           setSelectedId((s) => (s === old ? d.message_id : s));
         },
         onError: (msg) => patch((m) => ({ ...m, pending: false, error: msg })),

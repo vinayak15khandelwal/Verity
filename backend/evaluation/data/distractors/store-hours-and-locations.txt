@@ -1,0 +1,6 @@
+Store hours and locations
+
+Northwind has two retail stores: Portland and Boulder. Both are open Monday to Saturday from 9 AM to 7 PM and Sunday from 10 AM to 5 PM.
+Store staff can help with gear fitting, pack sizing and tent demonstrations. Online orders cannot be picked up in store.
+The customer care phone line is open Monday to Friday from 9 AM to 5 PM Mountain Time and is closed on public holidays.
+Group tent demonstrations for scout troops can be booked two weeks in advance at either store.

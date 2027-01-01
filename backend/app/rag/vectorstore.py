@@ -57,6 +57,13 @@ class ChromaVectorStore:
         # Chroma returns cosine *distance* (1 - similarity); convert back.
         return [VectorHit(cid, 1.0 - dist) for cid, dist in zip(res["ids"][0], res["distances"][0])]
 
+    def get_vectors(self, chunk_ids: list[str]) -> dict[str, np.ndarray]:
+        """Stored vectors for specific chunks (used to give keyword-only candidates a dense score)."""
+        if not chunk_ids:
+            return {}
+        res = self._collection.get(ids=chunk_ids, include=["embeddings"])
+        return {cid: np.asarray(vec, dtype=np.float32) for cid, vec in zip(res["ids"], res["embeddings"])}
+
     def delete_document(self, document_id: str) -> None:
         self._collection.delete(where={"document_id": document_id})
 

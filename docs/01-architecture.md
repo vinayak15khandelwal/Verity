@@ -153,3 +153,46 @@ erDiagram
 
 ## New modules
 `app/security.py` (hashing, JWT, role dependencies), `app/support/` (`intents.py`, `frustration.py`, `escalation.py`), `app/rag/cache.py`, `app/analytics.py`, `app/api/` (`auth.py`, `feedback.py`, `agent.py`, `admin.py`; `conversations.py` now owner-scoped). Frontend: `lib/auth.tsx`, `Login`, `AgentInbox`, `Dashboard`.
+
+---
+
+# Part 3 additions: final architecture
+
+## Retrieval pipeline (hybrid)
+```mermaid
+flowchart LR
+  Q[Query, rewritten if follow-up] --> E[Embed query]
+  Q --> T[Tokenize: lowercase, drop stopwords, fold plurals]
+  E --> D[Dense: Chroma HNSW top k x 3]
+  T --> B[BM25: in-memory index top k x 3]
+  D --> F[Reciprocal Rank Fusion<br/>sum of 1 / 60 + rank<br/>ties: dense rank, keyword rank, id]
+  B --> F
+  F --> V[Dense score for keyword-only candidates<br/>fetched from stored vectors]
+  V --> R{Reranker on?}
+  R -- yes --> X[Cross-encoder reorders top 10]
+  R -- no --> G
+  X --> G{Relevance gate:<br/>dense cosine >= MIN_SCORE<br/>or keyword coverage >= 0.75}
+  G -- none pass --> A[Abstain, no LLM call]
+  G -- some pass --> P[Prompt with numbered sources]
+  P --> L[LLM stream]
+  L --> C[Parse citations,<br/>check numbers against sources]
+```
+The BM25 index is rebuilt in memory whenever the knowledge-base hash changes (a document becomes ready or is deleted).
+
+## Deployment topology
+```mermaid
+flowchart TB
+  U[Browser] -- HTTPS --> H[Hosting platform / reverse proxy<br/>TLS, optional X-Forwarded-For]
+  H --> C
+  subgraph C[One container]
+    S[FastAPI: /api/* and the built React app<br/>security headers, rate limits]
+    M[(sentence-transformers model baked in)]
+    DB[(/data volume: SQLite + Chroma)]
+    S --- M
+    S --- DB
+  end
+  S -- API key from env --> LLM[Gemini / OpenAI-compatible]
+```
+
+## Part 3 modules
+`app/rag/lexical.py` (BM25 + index manager), `app/rag/retrieval.py` (fusion, gate), `app/rag/rerank.py`, `app/rag/grounding.py`, `app/rag/kb.py` (knowledge-base fingerprint shared by cache and BM25), `app/ratelimit.py`, `app/headers.py`, `backend/evaluation/` (datasets, metrics, suites, CLI), `backend/scripts/bench_retrieval.py`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`.

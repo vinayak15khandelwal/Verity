@@ -13,14 +13,3 @@ dist/
 backend/data/
 *.log
 .DS_Store
-
-.env
-backend/.env
-backend/.venv/
-.venv/
-backend/data/
-**/__pycache__/
-.pytest_cache/
-frontend/node_modules/
-frontend/dist/
-publish_15_days.ps1

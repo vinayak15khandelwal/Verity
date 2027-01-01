@@ -40,6 +40,7 @@ class MessageOut(BaseModel):
     kind: str | None = None
     cached: bool = False
     my_feedback: str | None = None  # the viewing user's rating, filled in by the router
+    grounding_flags: dict | None = None
 
 
 class ConversationOut(BaseModel):
@@ -72,6 +73,7 @@ class ChatResponse(BaseModel):
     cached: bool = False
     escalated: bool = False
     escalation_reason: str | None = None
+    unsupported_numbers: list[str] = []
 
 
 class UserOut(BaseModel):
