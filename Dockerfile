@@ -1,5 +1,4 @@
 # Single-container build: the FastAPI backend also serves the built React app (one origin, no CORS, one thing to deploy).
-# NOT build-tested in the authoring environment (no Docker daemon was available there); see docs/DEPLOYMENT.md.
 
 # ---- 1. build the frontend ----
 FROM node:22-slim AS frontend
@@ -22,12 +21,16 @@ RUN pip install -r requirements.txt
 # Bake the embedding model into the image so the first request is not a download.
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+
 COPY backend/ ./
 COPY sample_docs/ /app/sample_docs/
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 
-RUN useradd --create-home --uid 1000 verity && mkdir -p /data && chown -R verity /data /app
+RUN useradd --create-home --uid 1000 verity && mkdir -p /data && chown -R verity /data /app "$HF_HOME" && chmod -R u+rX "$HF_HOME"
 USER verity
+# Fail the build if the runtime user cannot load the baked weights without the network.
+RUN --network=none python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
 ENV ENV=production \
     FRONTEND_DIST=/app/frontend/dist \

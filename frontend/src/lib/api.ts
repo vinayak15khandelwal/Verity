@@ -1,5 +1,5 @@
 import type {
-  AgentDetail, AgentRow, ChatMessage, Conversation, ConversationDetail, ConversationStatus, DocumentInfo, Health, Rating,
+  AgentDraft, Topic, AgentDetail, AgentRow, ChatMessage, Conversation, ConversationDetail, ConversationStatus, DocumentInfo, Health, Rating,
   Role, Stats, TokenResponse, User,
 } from "./types";
 
@@ -74,6 +74,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const api = {
+  topics: () => request<Topic[]>("/topics"),
   health: () => request<Health>("/health"),
   // auth
   login: (email: string, password: string) => request<TokenResponse>("/auth/login", json("POST", { email, password })),
@@ -96,6 +97,7 @@ export const api = {
   // agent
   agentQueue: (status: ConversationStatus | "all") => request<AgentRow[]>(`/agent/conversations?status=${status}`),
   agentConversation: (id: string) => request<AgentDetail>(`/agent/conversations/${id}`),
+  agentDraft: (id: string) => request<AgentDraft>(`/agent/conversations/${id}/draft`, { method: "POST" }),
   agentReply: (id: string, content: string) => request<ChatMessage>(`/agent/conversations/${id}/reply`, json("POST", { content })),
   agentResolve: (id: string) => request<AgentRow>(`/agent/conversations/${id}/resolve`, { method: "POST" }),
   // admin: analytics + users

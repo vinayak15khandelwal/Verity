@@ -3,6 +3,7 @@ import { Link, useMatch, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { streamChat } from "../lib/sse";
 import type { ChatMessage, ConversationStatus, Health, Rating } from "../lib/types";
+import StarterTopics from "./StarterTopics";
 import Composer from "./Composer";
 import EvidencePanel from "./EvidencePanel";
 import MessageView from "./MessageView";
@@ -34,7 +35,7 @@ export default function ChatView({ onChanged }: { onChanged: () => void }) {
     abortRef.current?.abort();
     activeConv.current = routeId;
     setError(null); setSelectedId(null); setFocusN(null); setDrawer(false); setStatus("open");
-    if (!routeId) { setMessages([]); return; }
+    if (!routeId) { setLoading(false); setMessages([]); return; }
     let cancelled = false;
     setLoading(true);
     api.conversation(routeId)
@@ -175,6 +176,7 @@ export default function ChatView({ onChanged }: { onChanged: () => void }) {
                 ) : (
                   <p>Answers are written only from {health ? `the ${health.documents_ready} indexed document${health.documents_ready === 1 ? "" : "s"}` : "the indexed documents"}, with the supporting passages shown beside each reply. If the documents don’t cover a question, Verity says so, and you can ask for a human at any time.</p>
                 )}
+                {status === "open" && !routeId && <StarterTopics onAsk={send} />}
                 {health?.documents_ready === 0 && <p className="muted"><Link to="/library">Library</Link> (administrators only)</p>}
               </div>
             )}

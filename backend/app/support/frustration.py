@@ -1,8 +1,8 @@
 """Heuristic frustration score in [0, 1].
 
 This is a transparent, rule-based signal, NOT a trained sentiment model. Each cue adds weight; the
-score is capped at 1. It exists so a clearly upset customer reaches a human quickly. Its precision and
-recall have not been measured (Part 3 evaluates it on a labelled set), and it can be fooled in both
+score is capped at 1. It exists so a clearly upset customer reaches a human quickly. The local sweep used 30
+messages. This heuristic can still be fooled in both
 directions: sarcasm, polite anger, or someone quoting a policy that contains these words.
 """
 import re

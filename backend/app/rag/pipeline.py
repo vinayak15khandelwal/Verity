@@ -27,7 +27,7 @@ from app.rag.cache import AnswerCache
 from app.rag.grounding import unsupported_numbers
 from app.rag.llm import ChatMessage, LLMClient
 from app.rag.retrieval import RetrievedChunk, Retriever
-from app.support import escalation
+from app.support import catalog, escalation
 from app.support.frustration import frustration_score
 from app.support.intents import IntentClassifier
 
@@ -105,7 +105,7 @@ class ChatService:
                 mode, reason = "human", conv.escalation_reason
             elif intent.intent == "human_request":
                 reason = "user_requested"
-            elif frustration >= self._s.frustration_threshold:
+            elif intent.intent != "catalog" and frustration >= self._s.frustration_threshold:
                 reason = "frustration"
             if reason and mode == "bot":
                 escalation.mark_escalated(conv, reason)
@@ -121,7 +121,9 @@ class ChatService:
         if self._s.history_messages == 0:
             return []
         rows = db.scalars(select(Message).where(Message.conversation_id == conversation_id,
-                                                Message.role.in_(("user", "assistant")))
+                                                Message.role.in_(("user", "assistant")),
+                                                Message.intent.is_distinct_from("catalog"),
+                                                Message.kind.is_distinct_from("catalog"))
                           .order_by(Message.created_at.desc(), Message.id.desc())
                           .limit(self._s.history_messages)).all()
         return [ChatMessage(m.role, m.content) for m in reversed(rows)]  # type: ignore[arg-type]
@@ -152,6 +154,12 @@ class ChatService:
                                         abstained=False, kind="handoff", emit_answer=True,
                                         announce_escalation=turn.escalate_reason)
                 return
+            if turn.intent == "catalog":
+                with session_scope(self._sf) as db:
+                    text = catalog.overview(db, turn.question)
+                yield from self._finish(turn, turn.question, text, [], [], abstained=False,
+                                        kind="catalog", emit_answer=True)
+                return
             if turn.intent in ("greeting", "thanks"):
                 text = escalation.GREETING_REPLY if turn.intent == "greeting" else escalation.THANKS_REPLY
                 yield from self._finish(turn, turn.question, text, [], [], abstained=False, kind="canned", emit_answer=True)
@@ -179,8 +187,7 @@ class ChatService:
         t0 = time.perf_counter()
         query = self._rewrite(turn)
         t_rewrite = time.perf_counter()
-        with session_scope(self._sf) as db:
-            chunks = self._retriever.retrieve(db, query, self._s.top_k, self._s.min_score)
+        chunks = self._retrieve(query)
         t_retrieve = time.perf_counter()
         timings = {"rewrite_ms": round((t_rewrite - t0) * 1000), "retrieval_ms": round((t_retrieve - t_rewrite) * 1000)}
 
@@ -189,13 +196,9 @@ class ChatService:
                                     timings=timings)
             return
 
-        context = prompts.build_context([
-            (c.filename + (f", p.{c.page_start}" if c.page_start else ""), c.text) for c in chunks
-        ])
-        messages = prompts.build_answer_messages(turn.history, turn.question, context)
         parts: list[str] = []
         t_gen = time.perf_counter()
-        for token in self._llm.stream(prompts.SYSTEM_PROMPT, messages):
+        for token in self._generate(turn.question, turn.history, chunks):
             if not parts:
                 timings["first_token_ms"] = round((time.perf_counter() - t_gen) * 1000)
             parts.append(token)
@@ -209,6 +212,37 @@ class ChatService:
         shown = [] if abstained else [_source_payload(i, c, i in cited) for i, c in enumerate(chunks, 1)]
         yield from self._finish(turn, query, answer, shown, cited, abstained=abstained, kind="rag",
                                 emit_answer=False, cache_key=cache_key, timings=timings)
+
+    def _retrieve(self, query: str) -> list[RetrievedChunk]:
+        with session_scope(self._sf) as db:
+            return self._retriever.retrieve(db, query, self._s.top_k, self._s.min_score)
+
+    def _generate(self, question: str, history: list[ChatMessage], chunks: list[RetrievedChunk]) -> Iterator[str]:
+        context = prompts.build_context([
+            (c.filename + (f", p.{c.page_start}" if c.page_start else ""), c.text) for c in chunks
+        ])
+        messages = prompts.build_answer_messages(history, question, context)
+        yield from self._llm.stream(prompts.SYSTEM_PROMPT, messages)
+
+    def draft(self, question: str) -> dict:
+        """Read-only RAG. Never start a turn, update cache or persist a message."""
+        chunks = self._retrieve(question)
+        if not chunks:
+            raise ValidationFailed("No relevant document found. Write a manual reply.")
+        answer = "".join(self._generate(question, [], chunks)).strip()
+        cited = extract_citations(answer, len(chunks))
+        if (not cited or answer.startswith(prompts.NOT_FOUND)
+                or any(int(n) not in cited for group in _CITATION.findall(answer) for n in re.findall(r"\d+", group))
+                or unsupported_numbers(answer, [chunks[i - 1].text for i in cited])):
+            raise ValidationFailed("No supported, cited draft available. Review the documents and reply manually.")
+        sources = [_source_payload(i, chunks[i - 1], True) for i in cited]
+        # Agent replies are plain text. Preserve references when the customer receives the edited reply.
+        references = [f"[{s['n']}] {s['filename']}" + (f", p. {s['page_start']}" if s["page_start"] else "")
+                      for s in sources]
+        draft = answer + "\n\n" + "\n".join(references)
+        if len(draft) > 4000:
+            raise ValidationFailed("Draft exceeds the reply limit. Write a shorter reply manually.")
+        return {"draft": draft, "sources": sources}
 
     def _rewrite(self, turn: Turn) -> str:
         if not turn.history:

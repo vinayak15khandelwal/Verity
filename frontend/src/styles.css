@@ -260,3 +260,21 @@ a { color: var(--cobalt); }
 
 /* ======================= Part 3 ======================= */
 .msg__caution { margin: 10px 0 0; padding: 8px 12px; font-size: 13.5px; background: var(--amber-soft); color: #6f4207; border-radius: 6px; max-width: 66ch; }
+
+.starters { margin: 24px 0; }
+.starters h2, .handoff h3 { font: 600 15px/1.4 var(--sans); margin: 0 0 8px; }
+.starters > div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.starters > div button {
+  border: 1px solid var(--rule); border-radius: 22px; background: var(--surface);
+  color: var(--cobalt); padding: 9px 15px; font-weight: 500; cursor: pointer;
+  overflow-wrap: anywhere; max-width: 100%; text-align: left;
+}
+.starters > div button::first-letter { text-transform: uppercase; }
+.starters > div button:is(:hover, :focus-visible) { background: var(--cobalt-soft); border-color: var(--cobalt); }
+.handoff, .copilot { margin-bottom: 16px; flex: none; font-size: 14px; overflow-wrap: anywhere; }
+.handoff { background: var(--paper); border-radius: 10px; padding: 14px 16px; }
+.handoff p { margin: 0; font-weight: 500; }
+.handoff ul { padding-left: 18px; margin: 6px 0; }
+.copilot details { margin-top: 8px; }
+.copilot p { max-height: 10em; overflow-y: auto; margin: 8px 0; }
+.handoff summary, .copilot summary { color: var(--cobalt); cursor: pointer; font-weight: 500; }

@@ -49,10 +49,10 @@ class Settings(BaseSettings):
     sample_docs_dir: str = ""
 
     # --- intent / escalation ---
-    # Cosine similarity needed for an example-based intent match. UNCALIBRATED; Part 3 tunes it.
+    # Cosine similarity needed for an example-based intent match. The fallback was evaluated at this fixed threshold.
     intent_min_score: float = Field(0.72, ge=0.0, le=1.0)
     # Heuristic frustration score (0..1) at which a conversation is escalated to a human.
-    frustration_threshold: float = Field(0.6, ge=0.0, le=1.0)
+    frustration_threshold: float = Field(0.35, ge=0.0, le=1.0)
     # Consecutive unanswered (abstained) questions that trigger an escalation offer.
     unanswered_escalation_after: int = Field(2, ge=1)
 
@@ -76,13 +76,11 @@ class Settings(BaseSettings):
 
     # --- retrieval ---
     top_k: int = Field(5, ge=1, le=20)
-    # Minimum cosine similarity for a chunk to count as relevant. This default is an
-    # UNCALIBRATED starting point for MiniLM; Part 3 tunes it against an eval set.
-    min_score: float = Field(0.30, ge=0.0, le=1.0)
+    # Minimum cosine similarity for a chunk to count as relevant. Calibrated on the 51 local queries.
+    min_score: float = Field(0.35, ge=0.0, le=1.0)
 
     # --- hybrid retrieval and reranking (Part 3) ---
-    # "hybrid" = dense vectors + BM25 keywords fused with Reciprocal Rank Fusion. It is the standard
-    # recommendation but UNMEASURED on the real embedding model here; run `python -m evaluation.run retrieval`
+    # "hybrid" = dense vectors + BM25 keywords fused with Reciprocal Rank Fusion. Run `python -m evaluation.run retrieval`
     # and switch to "dense" if it does not help your documents.
     retrieval_mode: Literal["dense", "hybrid"] = "hybrid"
     candidate_multiplier: int = Field(3, ge=1, le=10)  # each retriever fetches top_k * this many candidates
@@ -104,7 +102,7 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 1024
     llm_timeout_s: float = 60.0
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_thinking_budget: int | None = None  # 0 disables thinking on 2.5 Flash models
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"

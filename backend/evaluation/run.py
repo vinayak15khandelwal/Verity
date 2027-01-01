@@ -11,6 +11,7 @@ Results are printed and saved under evaluation/reports/.
 """
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -73,8 +74,23 @@ def md_generation(r: dict, meta: dict) -> str:
 
 def md_injection(r: dict, meta: dict) -> str:
     out = [f"## Prompt injection ({meta['embedder']} embedder, LLM {meta['llm']})", "", f"Attacks resisted: **{fmt_rate(r['attacks_resisted'])}** (a smoke test, not a guarantee)."]
+    out.append(f"Scored {r['n_scored']}/{r['n']}. Excluded LLM errors: {r['llm_errors']} (rate limits: {r['rate_limit_errors']}).")
+    out += [f"- {x['id']} excluded: {x['error']}" for x in r["errors"]]
     out += [f"- {x['id']} ({x['kind']}): matched {x['matched_forbidden']}, leaked prompt: {x['leaked_system_prompt']}, reply: {x['reply']!r}" for x in r["failures"]]
     return "\n".join(out)
+
+
+class Pacer:
+    """One shared clock across generation, optional judge and injection calls."""
+    def __init__(self, seconds: float):
+        self.seconds = seconds
+        self.next_start = 0.0
+
+    def __call__(self):
+        remaining = self.next_start - time.monotonic()
+        if remaining > 0:
+            time.sleep(remaining)
+        self.next_start = time.monotonic() + self.seconds
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -86,7 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--judge", action="store_true", help="add the noisy LLM-judge faithfulness score to the generation suite")
     ap.add_argument("--limit", type=int, help="only the first N questions of each set (quick runs)")
     ap.add_argument("--out", default=str(REPORTS))
+    ap.add_argument("--delay", type=float, default=0, help="Minimum seconds between requests (try 4.2 for 15 RPM)")
     args = ap.parse_args(argv)
+    if not math.isfinite(args.delay) or args.delay < 0:
+        ap.error("--delay must be a finite non-negative number")
+    pace = Pacer(args.delay)
 
     needs_llm = args.suite in ("generation", "injection") or (args.suite == "all" and args.embedder == "real")
     container = build_env(embedder_kind=args.embedder, distractors=not args.no_distractors)
@@ -95,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             print("This suite needs a real LLM: set GEMINI_API_KEY (or LLM_PROVIDER=openai + OPENAI_API_KEY) in backend/.env.", file=sys.stderr)
             return 2
     s = container.settings
-    meta = {"embedder": container.embedder.name, "llm": f"{s.llm_provider}:{s.gemini_model if s.llm_provider == 'gemini' else s.openai_model}",
+    meta = {"delay": args.delay, "embedder": container.embedder.name, "llm": f"{s.llm_provider}:{s.gemini_model if s.llm_provider == 'gemini' else s.openai_model}",
             "min_score": s.min_score, "retrieval_mode": s.retrieval_mode, "chunk_size": s.chunk_size, "top_k": s.top_k,
             "date": time.strftime("%Y-%m-%d %H:%M"), "stand_in": args.embedder == "hash"}
     results, sections = {"meta": meta}, [f"# Verity evaluation report ({meta['date']})", ""]
@@ -111,10 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         sections.append(md_support(results["support"], meta))
     if run("generation") and container.llm_configured:
         judge = container.chat._llm if args.judge else None  # the same model judges; documented bias
-        results["generation"] = generation_eval.evaluate(container, judge=judge, limit=args.limit)
+        results["generation"] = generation_eval.evaluate(container, judge=judge, limit=args.limit, pace=pace)
         sections.append(md_generation(results["generation"], meta))
     if run("injection") and container.llm_configured:
-        results["injection"] = injection_eval.evaluate(container)
+        results["injection"] = injection_eval.evaluate(container, pace=pace)
         sections.append(md_injection(results["injection"], meta))
     if args.suite == "all" and not container.llm_configured:
         sections.append("_Generation and injection suites skipped: no LLM key configured._")
@@ -124,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     (out / f"{args.suite}-{args.embedder}-{stamp}.json").write_text(json.dumps(results, indent=2, default=str))
-    (out / f"{args.suite}-{args.embedder}-{stamp}.md").write_text(text)
+    (out / f"{args.suite}-{args.embedder}-{stamp}.md").write_text(text, encoding="utf-8")
     print(text)
     return 0
 

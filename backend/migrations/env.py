@@ -1,6 +1,9 @@
 """Alembic environment. The DB URL comes from app settings unless a caller (the app's
 startup hook, or a test) has already set `sqlalchemy.url` programmatically."""
+from pathlib import Path
+
 from alembic import context
+from sqlalchemy.engine import make_url
 from sqlalchemy import engine_from_config, pool
 
 from app import models  # noqa: F401  (registers tables on Base.metadata)
@@ -28,6 +31,9 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section, {})
     section["sqlalchemy.url"] = _url()
+    url = make_url(section["sqlalchemy.url"])
+    if url.get_backend_name() == "sqlite" and url.database and url.database != ":memory:" and not url.database.startswith("file:"):
+        Path(url.database).parent.mkdir(parents=True, exist_ok=True)
     connectable = engine_from_config(section, prefix="sqlalchemy.", poolclass=pool.NullPool)
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata,

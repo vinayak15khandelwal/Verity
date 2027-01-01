@@ -65,7 +65,20 @@ export interface AgentRow {
   message_count: number;
 }
 
+export interface Topic {
+  title: string;
+  summary: string;
+  prompt: string;
+}
+
+export interface AgentDraft {
+  draft: string;
+  sources: Source[];
+}
+
 export interface AgentDetail extends AgentRow {
+  summary: string[];
+  unanswered: string[];
   messages: ChatMessage[];
 }
 

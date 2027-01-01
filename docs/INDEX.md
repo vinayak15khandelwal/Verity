@@ -12,6 +12,6 @@
 | `BUGS.md` | Bugs found and how they were fixed |
 | `EVALUATION.md` | What was measured (with numbers and confidence intervals), what was not, how to run the rest |
 | `SECURITY.md` | Controls, dependency-audit triage, known gaps |
-| `DEPLOYMENT.md` | Docker, configuration, hosting notes (image not build-tested) |
+| `DEPLOYMENT.md` | Docker, configuration, offline cache and hosting notes |
 | `DEMO_PLAN.md` | Five-minute demo script and fallbacks |
 | `RESUME.md` | Resume bullets, pitch, and what not to claim |

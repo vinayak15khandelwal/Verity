@@ -5,10 +5,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, aliased, selectinload
 
-from app.deps import get_db
-from app.errors import ConflictError, NotFoundError
+from app.container import Container
+from app.deps import get_container, get_db
+from app.ratelimit import limit_chat
+from app.support.handoff import handoff
+from app.errors import ConflictError, NotFoundError, ValidationFailed
 from app.models import Conversation, Message, User
-from app.schemas import AgentConversationDetail, AgentConversationRow, AgentReplyIn, MessageOut
+from app.schemas import AgentDraft, AgentConversationDetail, AgentConversationRow, AgentReplyIn, MessageOut
 from app.security import require_roles
 
 router = APIRouter(prefix="/agent", tags=["agent"], dependencies=[Depends(require_roles("agent", "admin"))])
@@ -43,7 +46,21 @@ def queue(status: Literal["escalated", "resolved", "open", "all"] = Query("escal
 @router.get("/conversations/{conversation_id}", response_model=AgentConversationDetail)
 def transcript(conversation_id: str, db: Session = Depends(get_db)) -> dict:
     conv = _get(db, conversation_id)
-    return {**_row(db, conv), "messages": [MessageOut.model_validate(m) for m in conv.messages]}
+    summary, unanswered, _ = handoff(conv)
+    return {**_row(db, conv), "summary": summary, "unanswered": unanswered,
+            "messages": [MessageOut.model_validate(m) for m in conv.messages]}
+
+
+@router.post("/conversations/{conversation_id}/draft", response_model=AgentDraft, dependencies=[Depends(limit_chat)])
+def draft(conversation_id: str, c: Container = Depends(get_container)) -> dict:
+    with c.session_factory() as db:
+        conv = _get(db, conversation_id)
+        if conv.status != "escalated":
+            raise ConflictError("Drafts are only available for escalated conversations.")
+        _, _, question = handoff(conv)
+    if not question:
+        raise ValidationFailed("Ask the customer for a specific question before drafting.")
+    return c.chat.draft(question)
 
 
 @router.post("/conversations/{conversation_id}/reply", response_model=MessageOut, status_code=201)

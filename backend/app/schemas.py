@@ -122,7 +122,20 @@ class AgentConversationRow(BaseModel):
     message_count: int
 
 
+class Topic(BaseModel):
+    title: str
+    summary: str
+    prompt: str
+
+
+class AgentDraft(BaseModel):
+    draft: str
+    sources: list[SourceOut]
+
+
 class AgentConversationDetail(AgentConversationRow):
+    summary: list[str]
+    unanswered: list[str]
     messages: list[MessageOut]
 
 

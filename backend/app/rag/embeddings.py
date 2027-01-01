@@ -30,7 +30,8 @@ class SentenceTransformerEmbedder:
         logger.info("Loading embedding model %s", model_name)
         self._model = SentenceTransformer(model_name)
         self.name = model_name
-        self.dim = int(self._model.get_sentence_embedding_dimension())
+        dimension = getattr(self._model, "get_embedding_dimension", None)
+        self.dim = int((dimension or self._model.get_sentence_embedding_dimension)())
 
     def embed_documents(self, texts: list[str]) -> np.ndarray:
         vecs = self._model.encode(texts, batch_size=32, normalize_embeddings=True,

@@ -1,6 +1,6 @@
 # Deployment
 
-**Status of this guide:** the Docker image and CI workflow were written but **could not be built in the authoring environment (no Docker daemon)**. What *was* verified: every file the Dockerfile copies exists, the YAML parses, and the application ran as a single process in production mode serving the built frontend (strict headers, SPA fallback, traversal safety, demo seeding, refusal to start without `JWT_SECRET`). Treat the first `docker build` as the real test and expect to fix small things.
+The Part 3 production container passed seven checks on Windows 11 with Docker Desktop 29.5.2. GitHub built the image on commit `31f8aa6`. See [the measured baseline](EVALUATION.md) for details. Part 3.5 adds a build-time offline load check under the runtime account.
 
 ## Topology
 One container: FastAPI serves both `/api/*` and the built React app (one origin, no CORS). Data lives in `/data` (SQLite database + Chroma vector index), mounted as a volume. SQLite and embedded Chroma mean **one instance only**: do not scale horizontally.
@@ -22,7 +22,7 @@ One container: FastAPI serves both `/api/*` and the built React app (one origin,
 cp .env.example backend/.env      # fill in GEMINI_API_KEY, JWT_SECRET, BOOTSTRAP_ADMIN_*
 docker compose up --build         # http://localhost:8000
 ```
-The first build downloads PyTorch (CPU) and bakes the MiniLM model into the image, so it is slow and large; later builds use the layer cache.
+The build downloads CPU PyTorch and MiniLM, then sets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1`. Hugging Face loads from `/opt/hf`. Gemini still needs network access. A previous cold start spent roughly 77 seconds retrying Hub requests. Recheck startup time on the new image before quoting any speedup.
 
 ## Hosting options (check each platform's current limits before choosing)
 - **Needs roughly 1 GB or more of RAM** because PyTorch and the embedding model are loaded in-process. Tiers with 512 MB are likely too small.
@@ -34,7 +34,7 @@ The first build downloads PyTorch (CPU) and bakes the MiniLM model into the imag
 - Logs are structured one-liners including per-stage timings (`timings conv=... {'retrieval_ms':..., 'generation_ms':...}`).
 - Backups: copy the `/data` volume (SQLite + vectors). The vector index is rebuildable from SQLite via `POST /api/documents/reindex` (admin).
 - Upgrading: migrations run automatically at startup (`AUTO_MIGRATE=true`); migration 0002/0003 were tested on a database holding earlier data.
-- Changing the embedding model: switch `EMBEDDING_MODEL`, restart, then call reindex. Vectors of different models are kept in separate collections.
+- To change embedding models or enable the optional reranker in Docker, bake those weights into the image before enabling offline mode. Rebuild and reindex when changing embeddings.
 
 ## CI (`.github/workflows/ci.yml`, not executed here)
 Backend tests (heavy PyTorch install skipped, since tests use the lexical test embedder), frontend typecheck/tests/build, an informational dependency audit, and a `docker build` job.

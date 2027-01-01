@@ -8,6 +8,8 @@ Deterministic checks (cheap, reproducible, no judge noise):
 Optional LLM judge (noisy, biased toward fluent text; use for comparison, not as truth): faithfulness = share of the answer's
 claims a judge model says are supported by the retrieved passages.
 """
+from collections.abc import Callable
+
 import json
 import re
 
@@ -50,16 +52,21 @@ def ask(container: Container, user, question: str) -> dict:
     return {"answer": "".join(answer).strip(), "sources": sources, "done": done, "error": error}
 
 
-def evaluate(container: Container, judge: LLMClient | None = None, limit: int | None = None) -> dict:
+def evaluate(container: Container, judge: LLMClient | None = None, limit: int | None = None,
+             *, pace: Callable[[], None] | None = None) -> dict:
     qs, neg = datasets.answerable()[:limit], datasets.unanswerable()[:limit]
     user = make_user(container)
     rows, errors = [], 0
     for q in qs:
+        if pace:
+            pace()
         r = ask(container, user, q.question)
         if r["error"]:
             errors += 1
             continue
         cited_docs = {s["filename"] for s in r["sources"] if s["cited"]}
+        if judge and not r["done"]["abstained"] and pace:
+            pace()
         rows.append({"id": q.id, "kind": q.kind, "abstained": r["done"]["abstained"], "latency_ms": r["done"]["latency_ms"],
                      "correct": all(re.search(p, r["answer"], re.I) for p in q.must_match) and not r["done"]["abstained"],
                      "cites_gold": q.gold_doc in cited_docs, "flagged": bool(r["done"].get("unsupported_numbers")),
@@ -67,6 +74,8 @@ def evaluate(container: Container, judge: LLMClient | None = None, limit: int | 
                      "faith": judge_faithfulness(judge, r["answer"], [s["text"] for s in r["sources"]]) if judge and not r["done"]["abstained"] else None})
     neg_rows = []
     for n in neg:
+        if pace:
+            pace()
         r = ask(container, user, n["question"])
         if r["error"]:
             errors += 1

@@ -1,12 +1,12 @@
 """Intent classification: cheap rules first, embedding similarity as a backup.
 
-Intents: greeting | thanks | human_request | question (default; goes to the RAG pipeline).
+Intents: greeting | thanks | catalog | human_request | question (default; goes to the RAG pipeline).
 
 * Social messages (greeting/thanks) are matched ONLY when the whole short message is social, so
   "hi, how do I reset my password?" still goes to retrieval.
 * Requests for a human are matched by verb-phrase rules (so "what are customer service hours?" does
   NOT escalate), with example-sentence similarity catching paraphrases the rules miss.
-The similarity threshold is an uncalibrated default; intent accuracy has not been measured yet.
+Catalog queries match the whole message before the embedding fallback.
 """
 import re
 from dataclasses import dataclass
@@ -21,6 +21,14 @@ GREETING = re.compile(
 THANKS = re.compile(
     r"^((ok(ay)?|great|perfect|cool|awesome)[\s,!.]*)?(thanks|thank\s+you|thx|ty|cheers|much\s+appreciated|that\s+helps|that\s+helped)"
     r"(\s+(a\s+lot|so\s+much|very\s+much|again|bye))?[\s,!.]*$", re.I)
+
+CATALOG = re.compile(
+    r"(?:please )?(?:(?:what|which) (?:documents|docs|topics|files|subjects|policies) "
+    r"(?:(?:do|can) you (?:have|cover|support|access)|are available|are indexed|are in (?:the|your) library)"
+    r"|what can you (?:help me with|help with|answer|do)|what do you (?:cover|know about)"
+    r"|(?:list|show)(?: me)?(?: all)?(?: the| your| available| indexed)? (?:topics|documents|docs|files)"
+    r"|show me the topic “.{1,255}”|(?:topics|catalog|document list))(?: please)?[?!.]*", re.I,
+)
 
 _HUMAN_RULES = [
     re.compile(r"\b(talk|speak|chat)\s+(to|with)\s+(a\s+|an\s+|the\s+)?(someone|somebody|human|person|agent|representative|manager|supervisor|real\s+person|live\s+agent)\b", re.I),
@@ -43,7 +51,7 @@ HUMAN_EXAMPLES = [
 
 @dataclass(frozen=True)
 class IntentResult:
-    intent: str   # greeting | thanks | human_request | question
+    intent: str   # greeting | thanks | catalog | human_request | question
     method: str   # rule | embedding | default
     score: float = 1.0
 
@@ -56,6 +64,8 @@ class IntentClassifier:
 
     def classify(self, text: str) -> IntentResult:
         stripped = text.strip()
+        if CATALOG.fullmatch(" ".join(stripped.split())):
+            return IntentResult("catalog", "rule")
         if len(stripped.split()) <= 6:
             if GREETING.match(stripped):
                 return IntentResult("greeting", "rule")

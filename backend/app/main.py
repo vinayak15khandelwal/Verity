@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, agent, auth, chat, conversations, documents, feedback, health
+from app.api import admin, agent, auth, chat, conversations, documents, feedback, health, topics
 from app.config import Settings, get_settings
 from app.container import build_container
 from app.errors import NotFoundError, RateLimited, VerityError
@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None, *, embedder: Embedder | None = 
         return JSONResponse(status_code=exc.status_code, headers=headers,
                             content={"error": {"code": exc.code, "message": exc.message}})
 
-    for r in (health.router, auth.router, documents.router, chat.router, conversations.router, feedback.router,
+    for r in (health.router, topics.router, auth.router, documents.router, chat.router, conversations.router, feedback.router,
               agent.router, admin.router):
         app.include_router(r, prefix="/api")
 
