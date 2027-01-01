@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
       # The tests use a lexical test embedder and a scripted LLM, so the heavy sentence-transformers/PyTorch install is skipped.
-      - run: grep -v sentence-transformers requirements.txt > /tmp/requirements-ci.txt && pip install -r /tmp/requirements-ci.txt pytest pytest-cov httpx
+      - run: grep -v sentence-transformers requirements.txt > requirements-ci.txt && pip install -r requirements-ci.txt pytest pytest-cov httpx
       - run: pytest -q --cov=app --cov-report=term-missing
 
   frontend:
@@ -35,8 +35,38 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pip-audit && grep -vE "^#|^-c|^$|sentence-transformers|^torch|^nvidia|^triton" backend/requirements.lock.txt > /tmp/audit.txt && pip-audit -r /tmp/audit.txt --no-deps --disable-pip
-      - run: cd frontend && npm audit --audit-level=high
+      - run: python -m pip install pip-audit
+      - name: Audit Python dependencies
+        run: |
+          grep -vE "^#|^-c|^$|sentence-transformers|^torch|^nvidia|^triton" backend/requirements.lock.txt > /tmp/audit.txt
+          status=0
+          pip-audit --strict -r /tmp/audit.txt --no-deps --disable-pip -f json -o /tmp/audit.json || status=$?
+          python - "$status" <<'PY'
+          import json, sys
+          # Reviewed in docs/SECURITY.md. Revisit when packages or fix versions change.
+          known = {
+              ("chromadb", "1.5.9"): {"311", "3813", "3814", "3815"},
+              ("orjson", "3.13.0"): {"4403", "4404", "4405", "4406"},
+          }
+          with open("/tmp/audit.json") as report:
+              deps = json.load(report)["dependencies"]
+          failed = not deps
+          seen = set()
+          for dep in deps:
+              key = dep["name"], dep["version"]
+              for v in dep["vulns"]:
+                  issue = v["id"]
+                  fixes = v["fix_versions"]
+                  reviewed = issue in {"PYSEC-2026-" + n for n in known.get(key, ())} and not fixes
+                  failed |= not reviewed
+                  level = "warning" if reviewed else "error"
+                  seen.add((level, *key, issue, str(fixes)))
+          for level, name, version, issue, fixes in sorted(seen):
+              print(f"::{level}::{name} {version} {issue} fix versions {fixes}")
+          sys.exit(int(failed or int(sys.argv[1]) != int(bool(seen))))
+          PY
+      - if: ${{ !cancelled() }}
+        run: cd frontend && npm audit --audit-level=high
 
   docker:
     runs-on: ubuntu-latest
